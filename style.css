@@ -23,16 +23,17 @@ section h2 { font-size: 18px; margin-bottom: 6px; }
 .tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 4px; }
 
 .ticket {
-  position: relative; display: grid; grid-template-columns: 76px 1fr 42px;
-  align-items: center; min-height: 40px; border-radius: 4px; cursor: pointer;
+  position: relative; display: grid; grid-template-columns: 70px minmax(0, 1fr) 36px;
+  align-items: center; height: 40px; border-radius: 4px; cursor: pointer;
   background: rgb(255 255 255 / .1); transition: background .15s, color .15s;
 }
 .ticket input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .date { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 5px; border-right: 1px dashed currentColor; font-size: 12px; }
 .date b { font: 400 16px/1 "Black Han Sans", sans-serif; }
-.info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 5px 4px 5px 10px; min-width: 0; line-height: 1.35; }
-.info b { font-size: 14px; font-weight: 600; }
-.info span { font-size: 12px; }
+.info { display: flex; align-items: baseline; gap: .5em; padding: 0 2px 0 8px; overflow: hidden; white-space: nowrap; font-size: 14px; }
+.info > * { flex: none; }
+.info b { font-weight: 600; }
+.info span { font-size: .86em; }
 .mark {
   width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%;
   border: 2px solid var(--stamp); color: var(--stamp);

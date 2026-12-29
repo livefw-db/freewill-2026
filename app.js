@@ -72,6 +72,18 @@ function renderList() {
   }
 }
 
+// 긴 공연명은 한 줄에 들어갈 때까지 글자를 줄입니다.
+function fitRows() {
+  for (const info of document.querySelectorAll(".info")) {
+    let size = 14;
+    info.style.fontSize = "";
+    while (info.scrollWidth > info.clientWidth && size > 9) {
+      size -= 0.5;
+      info.style.fontSize = `${size}px`;
+    }
+  }
+}
+
 function updateCount() {
   const count = seenShows().length;
   $("count").textContent = `${shows.length}개 중 ${count}개`;
@@ -94,14 +106,6 @@ function fitText(ctx, text, width) {
   return chars.join("") + "…";
 }
 
-// 한 줄에 안 들어가는 공연명은 두 줄로 나눕니다.
-function twoLines(ctx, text, width) {
-  const words = text.split(" ");
-  let first = words.shift();
-  while (words.length && ctx.measureText(first + " " + words[0]).width <= width) first += " " + words.shift();
-  return [first, words.join(" ")].filter(Boolean).map((line) => fitText(ctx, line, width));
-}
-
 function drawTicket(ctx, show, x, y, w, h) {
   const checked = seen.has(show.id);
   const d = dateParts(show.date);
@@ -112,53 +116,55 @@ function drawTicket(ctx, show, x, y, w, h) {
   ctx.fill();
 
   ctx.strokeStyle = ctx.fillStyle = color;
+  ctx.textBaseline = "middle";
+  const middle = y + h / 2 + 1;
   ctx.lineWidth = 2;
   ctx.setLineDash([5, 5]);
   ctx.beginPath();
-  ctx.moveTo(x + 92, y + 5);
-  ctx.lineTo(x + 92, y + h - 5);
+  ctx.moveTo(x + 112, y + 4);
+  ctx.lineTo(x + 112, y + h - 4);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  ctx.textAlign = "center";
-  ctx.font = `400 26px ${DISPLAY}`;
-  ctx.fillText(d.main, x + 46, y + 38);
+  ctx.font = `400 25px ${DISPLAY}`;
+  ctx.fillText(d.main, x + 12, middle);
   ctx.font = `400 17px ${BODY}`;
-  ctx.fillText(d.sub, x + 46, y + 62);
+  ctx.fillText(d.sub, x + 86, middle);
 
-  ctx.textAlign = "left";
-  const textX = x + 108;
-  const textWidth = w - 108 - (checked ? 76 : 12);
-  ctx.font = `600 23px ${BODY}`;
-  let lines = [show.title];
-  if (ctx.measureText(show.title).width > textWidth) {
-    ctx.font = `600 19px ${BODY}`;
-    lines = twoLines(ctx, show.title, textWidth);
-  }
-  const wrapped = lines.length > 1;
-  let lineY = y + (wrapped ? 25 : show.venue ? 36 : 48);
-  for (const line of lines) {
-    ctx.fillText(line, textX, lineY);
-    lineY += wrapped ? 22 : 27;
-  }
-  ctx.font = `400 18px ${BODY}`;
-  ctx.fillText(fitText(ctx, show.venue, textWidth), textX, lineY);
+  // 공연명과 공연장이 한 줄에 들어갈 때까지 글자를 줄입니다.
+  const textX = x + 124;
+  const textWidth = w - 124 - (checked ? 60 : 12);
+  const gap = show.venue ? 10 : 0;
+  let size = 22, titleWidth, venueWidth;
+  do {
+    ctx.font = `400 ${size * 0.82}px ${BODY}`;
+    venueWidth = ctx.measureText(show.venue).width;
+    ctx.font = `600 ${size}px ${BODY}`;
+    titleWidth = ctx.measureText(show.title).width;
+    size -= 0.5;
+  } while (titleWidth + gap + venueWidth > textWidth && size >= 14);
+  size += 0.5;
+  const title = fitText(ctx, show.title, textWidth - gap - venueWidth);
+  ctx.fillText(title, textX, middle);
+  titleWidth = ctx.measureText(title).width;
+  ctx.font = `400 ${size * 0.82}px ${BODY}`;
+  ctx.fillText(show.venue, textX + titleWidth + gap, middle);
 
   if (checked) {
     ctx.save();
-    ctx.translate(x + w - 40, y + h / 2);
+    ctx.translate(x + w - 32, y + h / 2);
     ctx.rotate(-0.24);
     ctx.strokeStyle = ctx.fillStyle = SITE.colors.stamp;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
     ctx.stroke();
     ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = `400 19px ${DISPLAY}`;
-    ctx.fillText(SITE.stamp, 0, 1, 46);
+    ctx.font = `400 16px ${DISPLAY}`;
+    ctx.fillText(SITE.stamp, 0, 1, 37);
     ctx.restore();
   }
+  ctx.textBaseline = "alphabetic";
 }
 
 async function drawImage(items) {
@@ -173,7 +179,7 @@ async function drawImage(items) {
     document.fonts.load(`600 25px ${BODY}`, allText),
   ]);
 
-  const W = 1080, PAD = 40, GAP = 8, ROW = 80;
+  const W = 1080, PAD = 40, GAP = 8, ROW = 56;
   const cols = items.length > 8 ? 2 : 1;
   const colW = (W - PAD * 2 - GAP * (cols - 1)) / cols;
   const sections = groups(items);
@@ -275,3 +281,6 @@ css.setProperty("--ink", SITE.colors.ink);
 css.setProperty("--stamp", SITE.colors.stamp);
 renderList();
 updateCount();
+fitRows();
+document.fonts.ready.then(fitRows);
+addEventListener("resize", fitRows);
