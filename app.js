@@ -473,6 +473,7 @@ function saveChecks() {
 const FONT = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const { background: BG, main: MAIN, point: POINT, ink: INK } = SITE.colors;
 const SUB = "#6a7384", LINE = "#e9ecf1", TRACK = "#e6ebf4";
+const FAN_PAGE = `Fan page @${SITE.contact}`;
 const FRAME = { width: 1080, side: 40, top: 150, bottom: 88, gap: 20, pad: 32 };
 const CARD_W = FRAME.width - FRAME.side * 2;
 
@@ -585,7 +586,7 @@ function newImage(contentHeight, heading, status) {
   drawText(ctx, heading, side + 8, 102, { size: 52, weight: 700, min: 34, width: W - side * 2 - 16 - statusWidth - 28 });
   const footY = canvas.height - 36;
   drawText(ctx, SITE.footer, side + 8, footY, { size: 26, color: SUB, width: 700 });
-  drawText(ctx, "Fan page", W - side - 8, footY, { size: 24, color: SUB, align: "right" });
+  drawText(ctx, FAN_PAGE, W - side - 8, footY, { size: 24, color: SUB, align: "right" });
   return { canvas, ctx };
 }
 
@@ -635,7 +636,7 @@ async function drawImage(items) {
   const ROW = 74, GROUP = 56;
   const [posters] = await Promise.all([
     loadPosters(items),
-    loadFonts(heading + SITE.footer + "Fan page0123456789.@개중일월화수목금토…" + items.map((s) => s.title + s.venue + s.group).join("")),
+    loadFonts(heading + SITE.footer + FAN_PAGE + "0123456789.@개중일월화수목금토…" + items.map((s) => s.title + s.venue + s.group).join("")),
   ]);
   const sections = groups(items);
   const height = 32 + sections.reduce((sum, [group, list]) => sum + (group ? GROUP : 0) + list.length * ROW, 0);
@@ -661,7 +662,7 @@ async function drawCalendarImage() {
   const label = `${month.key.slice(0, 4)}년 ${month.label}`;
   const [posters] = await Promise.all([
     loadPosters(items),
-    loadFonts(SITE.title + SITE.footer + label + "Fan page0123456789.@공연개월일화수목금토…" + items.map((s) => s.title + s.venue).join("")),
+    loadFonts(SITE.title + SITE.footer + label + FAN_PAGE + "0123456789.@공연개월일화수목금토…" + items.map((s) => s.title + s.venue).join("")),
   ]);
   const { side, top, gap, pad } = FRAME;
   const CELL_H = 166, HEAD = 156, LINE_H = 66;
@@ -705,7 +706,7 @@ function imageHeading() {
 async function drawSummaryImage(summary, heading, status) {
   const { columns = [], bars = [], facts, progress } = summary;
   await loadFonts(heading + SITE.footer + status + summary.title + summary.big + summary.text +
-    "Fan page0123456789…" + [facts, columns, bars].flat(4).join(""));
+    FAN_PAGE + "0123456789…" + [facts, columns, bars].flat(4).join(""));
   const { side, top, gap, pad } = FRAME;
   const left = side + pad + 4, inner = CARD_W - pad * 2 - 8, labelW = 290;
   const FACT = 116, COLUMNS = 370;
@@ -778,7 +779,7 @@ async function drawStory(summary, best) {
   const heading = imageHeading();
   const [poster] = await Promise.all([
     best ? loadPoster(best, "img") : null,
-    loadFonts(heading + SITE.footer + summary.big + summary.text + BEST_TITLE + "Fan page0123456789.@일월화수목금토…" +
+    loadFonts(heading + SITE.footer + summary.big + summary.text + BEST_TITLE + FAN_PAGE + "0123456789.@일월화수목금토…" +
       summary.facts.flat().join("") + (best ? best.title + best.venue : "")),
   ]);
   const canvas = document.createElement("canvas");
@@ -791,7 +792,7 @@ async function drawStory(summary, best) {
   const left = side + 44, inner = CARD_W - 88, middle = canvas.width / 2;
   drawText(ctx, heading, side + 8, 208, { size: 60, weight: 700, min: 34, width: CARD_W - 16 });
   drawText(ctx, SITE.footer, side + 8, bottom + 58, { size: 28, color: SUB, width: 700 });
-  drawText(ctx, "Fan page", canvas.width - side - 8, bottom + 58, { size: 26, color: SUB, align: "right" });
+  drawText(ctx, FAN_PAGE, canvas.width - side - 8, bottom + 58, { size: 26, color: SUB, align: "right" });
 
   // 다녀온 횟수
   const countH = best ? 304 : 500, big = best ? 128 : 270;
@@ -876,7 +877,8 @@ async function refreshImage() {
     $("preview").src = $("save").href = imageUrl;
     $("preview").classList.toggle("story", isStory());
     $("save").download = imageName();
-    $("share").hidden = !navigator.canShare?.({ files: [imageFile()] });
+    $("share").hidden = !canShareImage();
+    $("hint").textContent = saveHint();
   } catch (error) {
     console.error(error);
     if (id === renderId) $("message").textContent = "이미지를 만들지 못했어요. 닫고 다시 시도해 주세요.";
@@ -892,13 +894,29 @@ $("make").addEventListener("click", async () => {
 document.querySelectorAll("[name=scope], [name=shape]").forEach((r) => r.addEventListener("change", refreshImage));
 document.querySelectorAll("[data-close]").forEach((button) =>
   button.addEventListener("click", () => button.closest("dialog").close()));
-$("share").addEventListener("click", async () => {
+// 아이폰은 웹에서 받은 파일이 사진 앱이 아니라 파일 앱에 들어갑니다.
+// 그래서 저장 버튼도 공유 창을 열어 "이미지 저장"으로 사진 앱에 넣게 합니다.
+const isIPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const canShareImage = () => Boolean(navigator.canShare?.({ files: [imageFile()] }));
+function saveHint() {
+  if (isIPhone && canShareImage()) return "이미지 저장을 누른 뒤, 열리는 창에서 '이미지 저장'을 고르면 사진 앱에 들어가요.";
+  if (/Android/.test(navigator.userAgent)) return "저장한 이미지는 갤러리의 다운로드(Download) 앨범에서 볼 수 있어요. 안 되면 이미지를 길게 눌러 저장하세요.";
+  return "저장 버튼이 안 되면 이미지를 길게 눌러 저장하세요.";
+}
+$("save").addEventListener("click", (event) => {
+  if (!isIPhone || !blob || !canShareImage()) return;
+  event.preventDefault();
+  shareImage();
+});
+$("share").addEventListener("click", shareImage);
+async function shareImage() {
   try {
     await navigator.share({ files: [imageFile()] });
   } catch (error) {
-    if (error.name !== "AbortError") $("message").textContent = "공유하지 못했어요. 이미지를 저장한 뒤 올려 주세요.";
+    if (error.name !== "AbortError") $("message").textContent = "창을 열지 못했어요. 이미지를 길게 눌러 저장해 주세요.";
   }
-});
+}
 $("reset").addEventListener("click", () => $("confirm").showModal());
 $("confirm-yes").addEventListener("click", () => {
   $("confirm").close();
