@@ -60,8 +60,8 @@ section h2 { font-size: 12px; margin-bottom: 6px; }
 .info > * { flex: none; }
 .info span { font-size: .86em; }
 .ticket:has(:checked) { background: var(--ink); color: var(--ink); }
-.ticket:has(:checked) .mark { background: var(--check); }
-.ticket:has(:checked) .mark svg { visibility: visible; }
+.ticket:has(:checked) .mark { background: var(--ink); }
+.ticket:has(:checked) .mark svg { visibility: visible; color: var(--check); }
 .ticket:has(:focus-visible), button:focus-visible, .button:focus-visible { outline: 2px dashed currentColor; outline-offset: -6px; }
 .name input:focus-visible { outline: 3px solid var(--check); outline-offset: 0; }
 

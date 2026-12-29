@@ -46,20 +46,20 @@ function el(tag, className, text) {
   return node;
 }
 
-// 도트 체크 모양. 화면과 이미지가 같은 그림을 씁니다.
-const CHECK = [
-  ".........",
-  "........X",
-  ".......XX",
-  "X.....XX.",
-  "XX...XX..",
-  ".XX.XX...",
-  "..XXX....",
-  "...X.....",
-  ".........",
+// 체크하면 찍히는 네 갈래 별. 화면과 이미지가 같은 그림을 씁니다.
+const STAR = [
+  "....X....",
+  "....X....",
+  "...XXX...",
+  "..XXXXX..",
+  "XXXXXXXXX",
+  "..XXXXX..",
+  "...XXX...",
+  "....X....",
+  "....X....",
 ];
 function eachDot(draw) {
-  CHECK.forEach((row, y) => [...row].forEach((dot, x) => { if (dot === "X") draw(x, y); }));
+  STAR.forEach((row, y) => [...row].forEach((dot, x) => { if (dot === "X") draw(x, y); }));
 }
 
 function checkMark() {
@@ -167,14 +167,15 @@ function drawTicket(ctx, show, x, y, w, h) {
   }
 
   const boxX = x + 16, boxY = y + (h - 36) / 2;
-  if (checked) {
-    ctx.fillStyle = SITE.colors.check;
-    ctx.fillRect(boxX, boxY, 36, 36);
-  }
   ctx.strokeStyle = ctx.fillStyle = color;
   ctx.lineWidth = 4;
   ctx.strokeRect(boxX + 2, boxY + 2, 32, 32);
-  if (checked) eachDot((dx, dy) => ctx.fillRect(boxX + 4 + dx * 3, boxY + 4 + dy * 3, 3, 3));
+  if (checked) {
+    ctx.fillRect(boxX, boxY, 36, 36);
+    ctx.fillStyle = SITE.colors.check;
+    eachDot((dx, dy) => ctx.fillRect(boxX + 5 + dx * 3, boxY + 5 + dy * 3, 3, 3));
+    ctx.fillStyle = color;
+  }
 
   // 갈무리 글꼴은 12의 배수 크기에서 도트가 또렷합니다.
   const baseline = y + h / 2 + 9;
