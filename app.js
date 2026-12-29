@@ -3,6 +3,7 @@ const CHECKS = "freewill-checklist:checks";
 const VIEW = "freewill-checklist:view";
 const NAME = "freewill-checklist:name";
 const BEST = "freewill-checklist:best";
+const BEST_TITLE = "Highlight of the Year";
 
 // 저장이 막힌 브라우저에서도 체크 자체는 동작하도록 감쌉니다.
 const store = {
@@ -316,7 +317,7 @@ function bestPicker() {
     });
     list.append(button);
   }
-  const heading = el("h3", "", "올해의 공연");
+  const heading = el("h3", "", BEST_TITLE);
   heading.append(el("small", "", "스토리 이미지에 크게 들어가요"));
   block.append(heading, list, chosen);
   update();
@@ -777,7 +778,7 @@ async function drawStory(summary, best) {
   const heading = imageHeading();
   const [poster] = await Promise.all([
     best ? loadPoster(best, "img") : null,
-    loadFonts(heading + SITE.footer + summary.big + summary.text + "Fan page올해의 공연0123456789.@일월화수목금토…" +
+    loadFonts(heading + SITE.footer + summary.big + summary.text + BEST_TITLE + "Fan page0123456789.@일월화수목금토…" +
       summary.facts.flat().join("") + (best ? best.title + best.venue : "")),
   ]);
   const canvas = document.createElement("canvas");
@@ -817,8 +818,8 @@ async function drawStory(summary, best) {
   // 올해의 공연
   const factH = 160, bestH = bottom - next - gap - factH;
   card(ctx, next, bestH);
-  box(ctx, middle - 110, next + 28, 220, 58, 18, "#fdeadb");
-  drawText(ctx, "올해의 공연", middle, next + 68, { size: 32, weight: 700, color: "#b04a00", align: "center" });
+  box(ctx, middle - 190, next + 28, 380, 58, 18, "#fdeadb");
+  drawText(ctx, BEST_TITLE, middle, next + 68, { size: 32, weight: 700, color: "#b04a00", align: "center" });
   const areaH = bestH - 264, scale = poster ? Math.min(inner / poster.width, areaH / poster.height) : 0;
   const w = poster ? poster.width * scale : areaH * 0.8, h = poster ? poster.height * scale : areaH;
   drawPoster(ctx, poster, middle - w / 2, next + 110 + (areaH - h) / 2, w, h, 24);
