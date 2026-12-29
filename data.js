@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────
 
 const SITE = {
-  title: "2026 freewill 연말결산",
+  title: "2026 freewill Recap",
   footer: "밴드 프리윌 @live_freewill",  // 화면과 이미지 맨 아래 문구
   colors: {
     background: "#f1f3f6",  // 바탕
