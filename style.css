@@ -61,6 +61,8 @@ section h2 { padding: 8px 4px; font-size: 14px; }
 .info span { font-size: .86em; color: var(--sub); }
 .ticket:not(:has(:checked)) .info b { font-weight: 400; color: #565f70; }
 
+.saved-note { padding: 10px 4px 0; font-size: 12px; text-align: center; color: var(--sub); }
+
 .month { display: grid; gap: 8px; }
 .card { padding: 8px 10px 10px; }
 .pager { display: flex; align-items: center; justify-content: space-between; }

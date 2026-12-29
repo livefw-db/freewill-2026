@@ -442,6 +442,7 @@ function renderList() {
     section.append(tickets);
     $("list").append(section);
   }
+  $("list").append(el("p", "saved-note", "체크한 기록은 지금 쓰는 브라우저에만 저장돼요"));
 }
 
 // 긴 공연명은 한 줄에 들어갈 때까지 글자를 줄입니다.
