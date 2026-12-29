@@ -7,7 +7,7 @@
 <title>2026 Freewill 연말결산</title>
 <meta name="description" content="다녀온 프리윌 공연을 체크하고 이미지로 공유하는 비공식 팬사이트">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div class="scene" id="scene" aria-hidden="true"></div>
@@ -18,10 +18,18 @@
   </label>
 </header>
 
-<main id="list"></main>
+<main>
+  <div class="views" role="group" aria-label="보기 방식">
+    <button type="button" data-view="list">목록</button>
+    <button type="button" data-view="calendar">캘린더</button>
+  </div>
+  <div id="list"></div>
+  <div id="calendar" hidden></div>
+</main>
 <footer id="footer"></footer>
 
 <div class="bar">
+  <p id="picked" aria-live="polite" hidden></p>
   <p aria-live="polite"><strong id="count"></strong></p>
   <button id="reset" class="quiet" type="button">모두 해제</button>
   <button id="make" type="button">이미지 만들기</button>
@@ -44,8 +52,8 @@
   </div>
 </dialog>
 
-<script src="data.js?v=7"></script>
-<script src="scene.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="data.js?v=8"></script>
+<script src="scene.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

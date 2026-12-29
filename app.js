@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const CHECKS = "freewill-checklist:checks";
+const VIEW = "freewill-checklist:view";
 const NAME = "freewill-checklist:name";
 
 // 저장이 막힌 브라우저에서도 체크 자체는 동작하도록 감쌉니다.
@@ -71,6 +72,78 @@ function checkMark() {
   return mark;
 }
 
+// 목록과 캘린더의 체크 칸이 같은 기록을 함께 씁니다.
+const checks = [];
+function bindCheck(input, items) {
+  input.type = "checkbox";
+  checks.push([input, items]);
+  input.addEventListener("change", () => {
+    for (const show of items) input.checked ? seen.add(show.id) : seen.delete(show.id);
+    saveChecks();
+  });
+}
+function syncChecks() {
+  for (const [input, items] of checks) input.checked = items.every((show) => seen.has(show.id));
+}
+
+const WEEKDAYS = [..."일월화수목금토"];
+const pad = (n) => String(n).padStart(2, "0");
+
+// 공연이 있는 달만 모읍니다.
+function months() {
+  return [...new Set(shows.map((show) => show.date.slice(0, 7)))].map((key) => {
+    const [year, month] = key.split("-").map(Number);
+    const offset = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+    const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const days = Array.from({ length: count }, (_, i) => {
+      const date = `${key}-${pad(i + 1)}`;
+      return { day: i + 1, items: shows.filter((show) => show.date === date) };
+    });
+    return { label: `${month}월`, offset, days, rows: Math.ceil((offset + count) / 7) };
+  });
+}
+
+function renderCalendar() {
+  for (const { label, offset, days } of months()) {
+    const card = el("section", "month");
+    card.style.margin = 0;
+    const grid = el("div", "days");
+    for (const weekday of WEEKDAYS) grid.append(el("span", "weekday", weekday));
+    for (const { day, items } of days) {
+      let cell;
+      if (items.length) {
+        const text = items.map((show) => [show.title, venueText(show)].filter(Boolean).join(" ")).join(", ");
+        cell = el("label", "day", String(day));
+        cell.title = text;
+        const input = el("input");
+        input.setAttribute("aria-label", `${label} ${day}일 ${text}`);
+        bindCheck(input, items);
+        input.addEventListener("change", () => {
+          $("picked").hidden = false;
+          $("picked").textContent = `${dateParts(items[0].date).main} ${text}`;
+        });
+        cell.append(checkMark(), input);
+      } else {
+        cell = el("span", "", String(day));
+      }
+      if (day === 1) cell.style.gridColumnStart = offset + 1;
+      grid.append(cell);
+    }
+    card.append(el("h2", "", label), grid);
+    $("calendar").append(card);
+  }
+}
+
+let view = store.get(VIEW) === "calendar" ? "calendar" : "list";
+function showView() {
+  $("list").hidden = view !== "list";
+  $("calendar").hidden = view !== "calendar";
+  $("picked").hidden = true;
+  document.querySelectorAll("[data-view]").forEach((button) =>
+    button.setAttribute("aria-pressed", String(button.dataset.view === view)));
+  fitRows();
+}
+
 function renderList() {
   for (const [name, items] of groups(shows)) {
     const section = el("section");
@@ -79,12 +152,7 @@ function renderList() {
       const d = dateParts(show.date);
       const ticket = el("label", "ticket");
       const input = el("input");
-      input.type = "checkbox";
-      input.checked = seen.has(show.id);
-      input.addEventListener("change", () => {
-        input.checked ? seen.add(show.id) : seen.delete(show.id);
-        saveChecks();
-      });
+      bindCheck(input, [show]);
       const date = el("span", "date");
       date.append(el("b", "", d.main), d.sub);
       const info = el("span", "info");
@@ -118,6 +186,7 @@ function updateCount() {
 
 function saveChecks() {
   store.set(CHECKS, JSON.stringify([...seen]));
+  syncChecks();
   updateCount();
 }
 
@@ -196,6 +265,53 @@ function drawTicket(ctx, show, x, y, w, h) {
   ctx.fillText(venue, venueX, baseline);
 }
 
+// 달력은 두 줄로 놓고, 나란한 두 달의 높이를 맞춥니다.
+const CAL = { gap: 16, cellW: 66, cellH: 50, head: 92, foot: 16 };
+function calendarRows() {
+  const all = months(), rows = [];
+  for (let i = 0; i < all.length; i += 2) {
+    const pair = all.slice(i, i + 2);
+    rows.push({ pair, height: CAL.head + Math.max(...pair.map((m) => m.rows)) * CAL.cellH + CAL.foot });
+  }
+  return rows;
+}
+
+function drawMonth(ctx, month, items, x, y, w, h) {
+  ctx.fillStyle = "rgba(24,54,168,.82)";
+  dotBox(ctx, x, y, w, h, 4);
+  const left = x + Math.round((w - CAL.cellW * 7) / 2);
+  const centerText = (text, column, baseline) => ctx.fillText(
+    text, Math.round(left + column * CAL.cellW + (CAL.cellW - ctx.measureText(text).width) / 2), baseline);
+  ctx.fillStyle = "#fff";
+  ctx.font = `700 24px ${FONT}`;
+  ctx.fillText(month.label, left + 16, y + 40);
+  ctx.font = `400 24px ${FONT}`;
+  ctx.fillStyle = "rgba(255,255,255,.8)";
+  WEEKDAYS.forEach((weekday, i) => centerText(weekday, i, y + 78));
+  for (const { day, items: dayShows } of month.days) {
+    const index = month.offset + day - 1;
+    const column = index % 7;
+    const top = y + CAL.head + Math.floor(index / 7) * CAL.cellH;
+    const visible = dayShows.filter((show) => items.includes(show));
+    const boxX = left + column * CAL.cellW + 11;
+    if (visible.length && visible.every((show) => seen.has(show.id))) {
+      ctx.fillStyle = SITE.colors.ink;
+      ctx.fillRect(boxX, top + 3, 44, 44);
+      ctx.fillStyle = SITE.colors.check;
+      eachDot((dx, dy) => ctx.fillRect(boxX + 4 + dx * 4, top + 7 + dy * 4, 4, 4));
+      continue;
+    }
+    if (visible.length) {
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(boxX + 2, top + 5, 40, 40);
+    }
+    ctx.fillStyle = visible.length ? "#fff" : "rgba(255,255,255,.8)";
+    ctx.font = `${visible.length ? 700 : 400} 24px ${FONT}`;
+    centerText(String(day), column, top + 34);
+  }
+}
+
 async function drawImage(items) {
   const name = $("name").value.trim();
   const heading = name ? `${name}의 ${SITE.title}` : SITE.title;
@@ -211,8 +327,9 @@ async function drawImage(items) {
   const sections = groups(items);
   const top = 130;
   const bottom = SITE.footer ? 64 : 32;
-  const height = top + bottom + sections.reduce(
-    (sum, [group, list]) => sum + (group ? 44 : 0) + list.length * (ROW + GAP) + 12, 0);
+  const calendar = view === "calendar" ? calendarRows() : null;
+  const height = top + bottom + (calendar ? calendar.reduce((sum, row) => sum + row.height + CAL.gap, 0) : sections.reduce(
+    (sum, [group, list]) => sum + (group ? 44 : 0) + list.length * (ROW + GAP) + 12, 0));
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -235,7 +352,12 @@ async function drawImage(items) {
   ctx.fillText(fitText(ctx, heading, headingWidth), PAD, 84);
 
   let y = top;
-  for (const [group, list] of sections) {
+  for (const { pair, height: rowHeight } of calendar ?? []) {
+    const cardW = (W - PAD * 2 - CAL.gap) / 2;
+    pair.forEach((month, i) => drawMonth(ctx, month, items, PAD + i * (cardW + CAL.gap), y, cardW, rowHeight));
+    y += rowHeight + CAL.gap;
+  }
+  for (const [group, list] of calendar ? [] : sections) {
     if (group) {
       ctx.fillStyle = "#fff";
       ctx.font = `700 24px ${FONT}`;
@@ -295,7 +417,7 @@ $("share").addEventListener("click", async () => {
 $("reset").addEventListener("click", () => {
   if (!confirm("체크한 공연을 모두 해제할까요?")) return;
   seen.clear();
-  document.querySelectorAll(".ticket input").forEach((input) => { input.checked = false; });
+  $("picked").hidden = true;
   saveChecks();
 });
 $("name").addEventListener("input", () => store.set(NAME, $("name").value));
@@ -310,8 +432,15 @@ css.setProperty("--ink", SITE.colors.ink);
 css.setProperty("--check", SITE.colors.check);
 css.setProperty("--sky", SITE.colors.sky);
 renderList();
+renderCalendar();
+syncChecks();
 updateCount();
-fitRows();
+showView();
+document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => {
+  view = button.dataset.view;
+  store.set(VIEW, view);
+  showView();
+}));
 document.fonts.ready.then(fitRows);
 renderScene();
 addEventListener("resize", () => { fitRows(); renderScene(); });
