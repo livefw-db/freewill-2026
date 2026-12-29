@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 const CHECKS = "freewill-checklist:checks";
 const VIEW = "freewill-checklist:view";
 const NAME = "freewill-checklist:name";
+const BEST = "freewill-checklist:best";
 
 // 저장이 막힌 브라우저에서도 체크 자체는 동작하도록 감쌉니다.
 const store = {
@@ -19,6 +20,8 @@ function loadChecks() {
 const seen = loadChecks();
 const shows = [...SHOWS].sort((a, b) => a.date.localeCompare(b.date));
 const seenShows = () => shows.filter((s) => seen.has(s.id));
+// 올해의 공연. 체크를 풀면 고르지 않은 것으로 봅니다.
+const bestShow = () => seenShows().find((s) => String(s.id) === store.get(BEST));
 let blob = null;
 let imageUrl = null;
 let renderId = 0;
@@ -287,6 +290,39 @@ function chartBlock(title, className, rows, fill) {
   return block;
 }
 
+// 다녀온 공연 중에서 올해의 공연을 하나 고릅니다. 다시 누르면 취소됩니다.
+function bestPicker() {
+  const block = el("div", "chart"), list = el("div", "picks"), chosen = el("p", "chosen");
+  chosen.setAttribute("aria-live", "polite");
+  let best = bestShow();
+  const update = () => {
+    for (const button of list.children) button.setAttribute("aria-pressed", String(button.dataset.id === String(best?.id)));
+    chosen.replaceChildren();
+    if (!best) return void (chosen.textContent = "가장 좋았던 공연을 하나 골라주세요");
+    const d = dateParts(best.date);
+    chosen.append(el("b", "", best.title), ` ${d.main} ${d.sub} ${venueText(best)}`);
+  };
+  for (const show of seenShows()) {
+    const button = el("button");
+    button.type = "button";
+    button.dataset.id = show.id;
+    button.setAttribute("aria-label", `${show.title} ${dateParts(show.date).main}`);
+    button.append(posterImage(show));
+    if (!show.poster) button.append(el("span", "", show.title));
+    button.addEventListener("click", () => {
+      best = best === show ? undefined : show;
+      store.set(BEST, best ? best.id : "");
+      update();
+    });
+    list.append(button);
+  }
+  const heading = el("h3", "", "올해의 공연");
+  heading.append(el("small", "", "스토리 이미지에 크게 들어가요"));
+  block.append(heading, list, chosen);
+  update();
+  return block;
+}
+
 function renderSummary(target, summary) {
   target.replaceChildren();
   const box = el("div", "summary");
@@ -309,6 +345,7 @@ function renderSummary(target, summary) {
     hero.append(progress);
   }
   box.append(hero);
+  if (summary.progress) box.append(bestPicker());
   for (const [title, rows] of summary.columns ?? []) {
     box.append(chartBlock(title, "columns", rows, (row, name, count) => {
       // 공연이 있는 달은 누르면 그 달 캘린더로 이동합니다.
@@ -377,6 +414,7 @@ function showView() {
   if (view === "report") renderSummary($("report"), reportSummary());
   document.querySelectorAll("[data-view]").forEach((button) =>
     button.setAttribute("aria-pressed", String(button.dataset.view === view)));
+  $("shape").hidden = view !== "report";
   updateCount();
   fitRows();
 }
@@ -487,14 +525,14 @@ function drawIcon(ctx, name, x, y, size, color) {
   ctx.restore();
 }
 
-function loadPoster(show) {
+function loadPoster(show, folder = "img/s") {
   return new Promise((resolve) => {
     // 파일을 더블클릭해 연 화면에서는 브라우저가 그림 저장을 막아서 포스터를 뺍니다.
     if (!show.poster || location.protocol === "file:") return resolve(null);
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => resolve(null);
-    image.src = `img/s/${show.poster}`;
+    image.src = `${folder}/${show.poster}`;
   });
 }
 async function loadPosters(items) {
@@ -734,14 +772,79 @@ async function drawSummaryImage(summary, heading, status) {
   return toBlob(canvas);
 }
 
+// 인스타 스토리 크기(1080×1920). 위아래는 인스타 버튼에 가려져서 비워 둡니다.
+async function drawStory(summary, best) {
+  const heading = imageHeading();
+  const [poster] = await Promise.all([
+    best ? loadPoster(best, "img") : null,
+    loadFonts(heading + SITE.footer + summary.big + summary.text + "Fan page올해의 공연0123456789.@일월화수목금토…" +
+      summary.facts.flat().join("") + (best ? best.title + best.venue : "")),
+  ]);
+  const canvas = document.createElement("canvas");
+  canvas.width = FRAME.width;
+  canvas.height = 1920;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = BG;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const { side, gap } = FRAME, top = 250, bottom = 1650;
+  const left = side + 44, inner = CARD_W - 88, middle = canvas.width / 2;
+  drawText(ctx, heading, side + 8, 208, { size: 60, weight: 700, min: 34, width: CARD_W - 16 });
+  drawText(ctx, SITE.footer, side + 8, bottom + 58, { size: 28, color: SUB, width: 700 });
+  drawText(ctx, "Fan page", canvas.width - side - 8, bottom + 58, { size: 26, color: SUB, align: "right" });
+
+  // 다녀온 횟수
+  const countH = best ? 330 : 500, big = best ? 150 : 270;
+  card(ctx, top, countH);
+  drawText(ctx, summary.big, left - 4, top + countH - 164, { size: big, weight: 700, color: MAIN });
+  drawText(ctx, summary.text, left, top + countH - 98, { size: 38, min: 28, width: inner });
+  const step = (inner + 6) / shows.length;
+  shows.forEach((_, i) => box(ctx, left + i * step, top + countH - 66, step - 6, 28, 8, i < summary.progress ? POINT : TRACK));
+  const next = top + countH + gap;
+
+  if (!best) {
+    // 올해의 공연을 고르지 않았으면 기록을 크게 보여줍니다.
+    card(ctx, next, bottom - next);
+    const row = (bottom - next - 40) / summary.facts.length;
+    summary.facts.forEach(([label, value, note], i) => {
+      const y = next + 20 + row * (i + 0.5);
+      drawText(ctx, label, left, y - 42, { size: 30, color: SUB });
+      drawText(ctx, value, left, y + 12, { size: 46, weight: 700, min: 30, width: inner });
+      drawText(ctx, note, left, y + 58, { size: 30, color: SUB, width: inner });
+    });
+    return toBlob(canvas);
+  }
+
+  // 올해의 공연
+  const factH = 160, bestH = bottom - next - gap - factH;
+  card(ctx, next, bestH);
+  box(ctx, middle - 110, next + 28, 220, 58, 18, "#fdeadb");
+  drawText(ctx, "올해의 공연", middle, next + 68, { size: 32, weight: 700, color: "#b04a00", align: "center" });
+  const areaH = bestH - 264, scale = poster ? Math.min(inner / poster.width, areaH / poster.height) : 0;
+  const w = poster ? poster.width * scale : areaH * 0.8, h = poster ? poster.height * scale : areaH;
+  drawPoster(ctx, poster, middle - w / 2, next + 110 + (areaH - h) / 2, w, h, 24);
+  const d = dateParts(best.date);
+  drawText(ctx, best.title, middle, next + bestH - 86, { size: 48, weight: 700, min: 30, width: inner, align: "center" });
+  drawText(ctx, `${d.main} ${d.sub} ${venueText(best)}`, middle, next + bestH - 36, { size: 32, color: SUB, width: inner, align: "center" });
+
+  const factY = bottom - factH, half = inner / 2;
+  card(ctx, factY, factH);
+  summary.facts.slice(0, 2).forEach(([label, value, note], i) => {
+    drawText(ctx, label, left + half * i, factY + 62, { size: 28, color: SUB });
+    drawText(ctx, `${value} ${note}`, left + half * i, factY + 114, { size: 38, weight: 600, min: 24, width: half - 24 });
+  });
+  return toBlob(canvas);
+}
+
+const isStory = () => view === "report" && document.querySelector("[name=shape]:checked").value === "story";
 const imageName = () => ({
   list: "my-concerts.png",
   calendar: `freewill-${MONTHS[monthIndex].key}.png`,
-  report: "my-report.png",
+  report: isStory() ? "my-story.png" : "my-report.png",
   band: "freewill-report.png",
 })[view];
 function makeImage(scope) {
   if (view === "calendar") return drawCalendarImage();
+  if (isStory()) return drawStory(reportSummary(), bestShow());
   if (view === "report") return drawSummaryImage(reportSummary(), imageHeading(), `${shows.length}개 중 ${seenShows().length}개`);
   if (view === "band") return drawSummaryImage(bandSummary(), SITE.title, `공연 ${shows.length}개`);
   return drawImage(scope === "all" ? shows : seenShows());
@@ -759,6 +862,7 @@ async function refreshImage() {
     if (imageUrl) URL.revokeObjectURL(imageUrl);
     imageUrl = URL.createObjectURL(blob);
     $("preview").src = $("save").href = imageUrl;
+    $("preview").classList.toggle("story", isStory());
     $("save").download = imageName();
     $("share").hidden = !navigator.canShare?.({ files: [imageFile()] });
   } catch (error) {
@@ -773,7 +877,7 @@ $("make").addEventListener("click", async () => {
   updateCount();
   $("dialog").showModal();
 });
-document.querySelectorAll("[name=scope]").forEach((r) => r.addEventListener("change", refreshImage));
+document.querySelectorAll("[name=scope], [name=shape]").forEach((r) => r.addEventListener("change", refreshImage));
 document.querySelectorAll("[data-close]").forEach((button) =>
   button.addEventListener("click", () => button.closest("dialog").close()));
 $("share").addEventListener("click", async () => {
@@ -787,6 +891,7 @@ $("reset").addEventListener("click", () => $("confirm").showModal());
 $("confirm-yes").addEventListener("click", () => {
   $("confirm").close();
   seen.clear();
+  store.set(BEST, "");
   document.querySelectorAll(".ticket input").forEach((input) => { input.checked = false; });
   saveChecks();
 });
@@ -795,6 +900,7 @@ $("name").addEventListener("input", () => store.set(NAME, $("name").value));
 document.title = SITE.title;
 $("title").textContent = SITE.title;
 $("footer").textContent = SITE.footer;
+$("footer").href = `https://www.instagram.com/${SITE.instagram}/`;
 $("name").value = store.get(NAME) || "";
 const css = document.documentElement.style;
 css.setProperty("--bg", BG);
