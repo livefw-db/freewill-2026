@@ -251,11 +251,9 @@ function reportSummary() {
 
 function bandSummary() {
   const venues = countBy(shows.filter((s) => s.venue), (s) => s.venue);
-  const months = countBy(shows, (s) => monthName(s.date));
   const first = +shows[0].date.slice(5, 7), last = +shows.at(-1).date.slice(5, 7);
-  const perMonth = new Map(months);
-  const weekdays = countBy(shows, (s) => dateParts(s.date).sub);
-  const perWeekday = new Map(weekdays);
+  const perMonth = new Map(countBy(shows, (s) => monthName(s.date)));
+  const perWeekday = new Map(countBy(shows, (s) => dateParts(s.date).sub));
   return {
     title: "밴드의 2026년", big: `${shows.length}번`,
     text: `공연장 ${venues.length}곳에서 공연했어요`,
@@ -265,8 +263,6 @@ function bandSummary() {
     ],
     venues,
     facts: [
-      topFact("공연이 많았던 달", months, "개 달"),
-      topFact("공연이 많았던 요일", weekdays.map(([name, count]) => [`${name}요일`, count]), "개 요일"),
       showFact("첫 공연", shows[0]),
       showFact("마지막 공연", shows.at(-1)),
     ],
