@@ -182,7 +182,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 #detail-info { margin: 6px 0; }
 #detail-place { margin: 0 0 14px; }
 .place { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; color: #000; text-decoration: none; }
-.place u { color: #0000d0; }
+.place u { flex: none; color: #0000d0; }
 a.place:focus-visible { outline: 1px dotted #000; }
 .pin { flex: none; color: #d00000; }
 .pin svg { display: block; width: 18px; height: 18px; }

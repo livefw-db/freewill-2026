@@ -126,12 +126,12 @@ function openDetail(show) {
   const d = dateParts(show.date);
   $("detail-title").textContent = show.title;
   $("detail-info").textContent = `${show.date.slice(0, 4)}.${d.main} (${d.sub}) ${venueText(show)}`;
-  const { area, map } = VENUES[show.venue] ?? {};
+  const { address, map } = VENUES[show.venue] ?? {};
   $("detail-place").replaceChildren();
-  $("detail-place").hidden = !area;
-  if (area) {
+  $("detail-place").hidden = !address;
+  if (address) {
     const place = el(map ? "a" : "span", "place");
-    place.append(pinIcon(), el("span", "", `서울 ${area}`));
+    place.append(pinIcon(), el("span", "", address));
     if (map) {
       place.append(el("u", "", "지도 보기"));
       place.href = `https://place.map.kakao.com/${map}`;
@@ -281,6 +281,8 @@ function reportSummary() {
   };
 }
 
+// "서울 마포구 …"에서 "마포구"
+const areaOf = (show) => VENUES[show.venue]?.address?.split(" ")[1];
 const AREA_CHART = "지역별 공연 수";
 function bandSummary() {
   const venues = countBy(shows.filter((s) => s.venue), (s) => s.venue);
@@ -296,7 +298,7 @@ function bandSummary() {
     ],
     bars: [
       ["공연장별 공연 수", venues],
-      [AREA_CHART, countBy(shows.filter((s) => VENUES[s.venue]?.area), (s) => VENUES[s.venue].area)],
+      [AREA_CHART, countBy(shows.filter(areaOf), areaOf)],
     ],
     facts: [
       showFact("첫 공연", shows[0]),
