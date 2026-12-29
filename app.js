@@ -92,7 +92,8 @@ function renderList() {
       ticket.append(input, checkMark(), date, info);
       tickets.append(ticket);
     }
-    section.append(el("h2", "", name), tickets);
+    if (name) section.append(el("h2", "", name));
+    section.append(tickets);
     $("list").append(section);
   }
 }
@@ -193,7 +194,7 @@ async function drawImage(items) {
   const top = 122;
   const bottom = SITE.footer ? 64 : 32;
   const height = top + bottom + sections.reduce(
-    (sum, [, list]) => sum + 44 + list.length * (ROW + GAP) + 12, 0);
+    (sum, [group, list]) => sum + (group ? 44 : 0) + list.length * (ROW + GAP) + 12, 0);
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -215,10 +216,12 @@ async function drawImage(items) {
 
   let y = top;
   for (const [group, list] of sections) {
-    ctx.fillStyle = "#fff";
-    ctx.font = `700 24px ${FONT}`;
-    ctx.fillText(fitText(ctx, group, W - PAD * 2), PAD, y + 28);
-    y += 44;
+    if (group) {
+      ctx.fillStyle = "#fff";
+      ctx.font = `700 24px ${FONT}`;
+      ctx.fillText(fitText(ctx, group, W - PAD * 2), PAD, y + 28);
+      y += 44;
+    }
     list.forEach((show, i) => drawTicket(
       ctx, show,
       PAD, y + i * (ROW + GAP),
