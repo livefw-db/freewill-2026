@@ -210,11 +210,137 @@ function renderCalendar() {
   $("calendar").append(card);
 }
 
-let view = store.get(VIEW) === "calendar" ? "calendar" : "list";
+// ── 결산 ──────────────────────────────────────
+function countBy(items, pick) {
+  const map = new Map();
+  for (const item of items) map.set(pick(item), (map.get(pick(item)) || 0) + 1);
+  return [...map].sort((a, b) => b[1] - a[1]);
+}
+
+const monthName = (date) => `${+date.slice(5, 7)}월`;
+
+// 1위가 여럿이면 함께 보여줍니다.
+function topFact(label, counts, unit) {
+  const max = counts[0][1];
+  const names = counts.filter(([, count]) => count === max).map(([name]) => name);
+  const value = names.length <= 3 ? names.join(", ") : `${names[0]} 외 ${names.length - 1}${unit}`;
+  return [label, value, `${names.length > 1 ? "각 " : ""}${max}번`];
+}
+function showFact(label, show) {
+  const d = dateParts(show.date);
+  return [label, show.title, `${d.main} ${d.sub} ${venueText(show)}`];
+}
+
+// 화면과 이미지가 같은 내용을 쓰도록 결산 내용을 한곳에서 만듭니다.
+function reportSummary() {
+  const items = seenShows();
+  if (!items.length) return null;
+  const percent = Math.round((items.length / shows.length) * 100);
+  const facts = [
+    topFact("가장 많이 간 공연장", countBy(items.filter((s) => s.venue), (s) => s.venue), "곳"),
+    topFact("가장 많이 간 달", countBy(items, (s) => monthName(s.date)), "개 달"),
+    showFact("첫 공연", items[0]),
+  ];
+  if (items.length > 1) facts.push(showFact("마지막 공연", items.at(-1)));
+  return {
+    title: "내 결산", big: `${items.length}번`,
+    text: `올해 공연 ${shows.length}번 중 ${percent}%를 다녀왔어요`,
+    progress: items.length, facts,
+  };
+}
+
+function bandSummary() {
+  const venues = countBy(shows.filter((s) => s.venue), (s) => s.venue);
+  const months = countBy(shows, (s) => monthName(s.date));
+  const first = +shows[0].date.slice(5, 7), last = +shows.at(-1).date.slice(5, 7);
+  const perMonth = new Map(months);
+  return {
+    title: "밴드의 2026년", big: `${shows.length}번`,
+    text: `공연장 ${venues.length}곳에서 공연했어요`,
+    months: Array.from({ length: last - first + 1 }, (_, i) => [`${first + i}월`, perMonth.get(`${first + i}월`) || 0]),
+    venues,
+    facts: [
+      topFact("공연이 많았던 달", months, "개 달"),
+      topFact("공연이 많았던 요일", countBy(shows, (s) => `${dateParts(s.date).sub}요일`), "개 요일"),
+      showFact("첫 공연", shows[0]),
+      showFact("마지막 공연", shows.at(-1)),
+    ],
+  };
+}
+
+function chartBlock(title, className, rows, fill) {
+  const block = el("div", "chart");
+  const list = el("ul", className);
+  const max = Math.max(...rows.map(([, count]) => count));
+  for (const [name, count] of rows) {
+    const row = el("li");
+    row.style.setProperty("--size", count / max);
+    fill(row, name, String(count));
+    list.append(row);
+  }
+  block.append(el("h3", "", title), list);
+  return block;
+}
+
+function renderSummary(target, summary) {
+  target.replaceChildren();
+  const box = el("div", "summary");
+  if (!summary) {
+    const empty = el("div", "empty");
+    const go = el("button", "", "체크하러 가기");
+    go.type = "button";
+    go.addEventListener("click", () => setView("list"));
+    empty.append(el("p", "", "다녀온 공연을 체크하면 결산이 나와요."), go);
+    box.append(empty);
+    target.append(el("h2", "summary-title", "내 결산"), box);
+    return;
+  }
+  const hero = el("div", "hero");
+  hero.append(el("b", "", summary.big), el("span", "", summary.text));
+  if (summary.progress) {
+    const progress = el("div", "progress");
+    progress.setAttribute("aria-hidden", "true");
+    shows.forEach((_, i) => progress.append(el("i", i < summary.progress ? "on" : "")));
+    hero.append(progress);
+  }
+  box.append(hero);
+  if (summary.months) {
+    box.append(chartBlock("월별 공연 수", "columns", summary.months, (row, name, count) => {
+      row.append(count, el("i"), el("span", "", name));
+    }));
+  }
+  if (summary.venues) {
+    box.append(chartBlock("공연장별 공연 수", "bars", summary.venues, (row, name, count) => {
+      const bar = el("div");
+      bar.append(el("i"), count);
+      row.append(name, bar);
+    }));
+  }
+  const facts = el("dl", "facts");
+  for (const [label, value, note] of summary.facts) {
+    const row = el("div"), text = el("dd");
+    text.append(el("b", "", value), note);
+    row.append(el("dt", "", label), text);
+    facts.append(row);
+  }
+  box.append(facts);
+  target.append(el("h2", "summary-title", summary.title), box);
+}
+
+const VIEWS = ["list", "calendar", "report", "band"];
+let view = VIEWS.includes(store.get(VIEW)) ? store.get(VIEW) : "list";
+function setView(next) {
+  view = next;
+  store.set(VIEW, view);
+  showView();
+}
+// 내 체크 기록으로 만드는 화면인지
+const usesChecks = () => view === "list" || view === "report";
 function showView() {
-  $("list").hidden = view !== "list";
-  $("calendar").hidden = view !== "calendar";
-  $("reset").hidden = $("scope").hidden = document.querySelector(".name").hidden = view === "calendar";
+  for (const id of VIEWS) $(id).hidden = view !== id;
+  $("reset").hidden = $("scope").hidden = view !== "list";
+  document.querySelector(".name").hidden = !usesChecks();
+  if (view === "report") renderSummary($("report"), reportSummary());
   document.querySelectorAll("[data-view]").forEach((button) =>
     button.setAttribute("aria-pressed", String(button.dataset.view === view)));
   updateCount();
@@ -257,10 +383,9 @@ function fitRows() {
 
 function updateCount() {
   const count = seenShows().length;
-  const calendar = view === "calendar";
-  $("count").textContent = calendar ? `공연 ${shows.length}개` : `${shows.length}개 중 ${count}개`;
+  $("count").textContent = usesChecks() ? `${shows.length}개 중 ${count}개` : `공연 ${shows.length}개`;
   $("reset").disabled = count === 0;
-  $("make").disabled = !calendar && count === 0;
+  $("make").disabled = usesChecks() && count === 0;
 }
 
 function saveChecks() {
@@ -489,9 +614,100 @@ async function drawCalendarImage() {
   return toBlob(canvas);
 }
 
-async function drawImage(items) {
+function imageHeading() {
   const name = $("name").value.trim();
-  const heading = name ? `${name}의 ${SITE.title}` : SITE.title;
+  return name ? `${name}의 ${SITE.title}` : SITE.title;
+}
+
+async function drawSummaryImage(summary, heading, status) {
+  const { months, venues, facts, progress } = summary;
+  const allText = heading + SITE.footer + status + summary.title + summary.big + summary.text +
+    "월별공연장수0123456789…" + [...facts, ...(months ?? []), ...(venues ?? [])].flat().join("");
+  await Promise.allSettled([
+    document.fonts.load(`400 24px ${FONT}`, allText),
+    document.fonts.load(`700 24px ${FONT}`, allText),
+  ]);
+  const { width: W, side, top, bottom } = FRAME;
+  const heroH = progress ? 324 : 228;
+  const monthsH = months ? 400 : 0;
+  const venuesH = venues ? 92 + venues.length * 48 : 0;
+  const FACT = 112;
+  const boxTop = top + 84, boxHeight = 12 + heroH + monthsH + venuesH + facts.length * FACT;
+  const { canvas, ctx } = drawWindow(boxTop + boxHeight + bottom, heading, status);
+  const left = side + 30, inner = W - side * 2 - 60, labelW = 312;
+  const text = (value, x, y, weight, size, color = "#000") => {
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    ctx.fillStyle = color;
+    ctx.fillText(value, x, y);
+  };
+  const centered = (value, center, y, weight, size, color) => {
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    text(value, Math.round(center - ctx.measureText(value).width / 2), y, weight, size, color);
+  };
+  const { title: navy } = SITE.colors;
+  const rule = (y) => dottedLine(ctx, side, y, W - side * 2);
+
+  centered(summary.title, W / 2, top + 60, 700, 60);
+  bevel(ctx, side - 6, boxTop, W - side * 2 + 12, boxHeight, false, "#fff");
+  let y = boxTop + 6;
+  centered(summary.big, W / 2, y + 128, 700, 120, navy);
+  centered(summary.text, W / 2, y + 192, 400, 36);
+  if (progress) {
+    bevel(ctx, left, y + 228, inner, 66, false, "#fff");
+    const step = (inner - 24 + 6) / shows.length;
+    ctx.fillStyle = navy;
+    for (let i = 0; i < progress; i++) {
+      const x = Math.round(left + 12 + i * step);
+      ctx.fillRect(x, y + 240, Math.round(left + 12 + (i + 1) * step) - 6 - x, 42);
+    }
+  }
+  y += heroH;
+
+  if (months) {
+    rule(y);
+    text("월별 공연 수", left, y + 50, 700, 24);
+    const max = Math.max(...months.map(([, count]) => count));
+    const base = y + 332, step = inner / months.length;
+    months.forEach(([name, count], i) => {
+      const center = left + step * (i + 0.5), size = Math.round((count / max) * 210);
+      ctx.fillStyle = navy;
+      ctx.fillRect(Math.round(center - 30), base - size, 60, size);
+      centered(String(count), center, base - size - 12, 400, 24);
+      centered(name, center, base + 36, 400, 24);
+    });
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(left, base, inner, 3);
+    y += monthsH;
+  }
+  if (venues) {
+    rule(y);
+    text("공연장별 공연 수", left, y + 50, 700, 24);
+    const max = venues[0][1];
+    venues.forEach(([name, count], i) => {
+      const rowY = y + 74 + i * 48, size = Math.round((count / max) * (inner - labelW - 60));
+      ctx.font = `400 24px ${FONT}`;
+      text(fitText(ctx, name, labelW - 20), left, rowY + 29, 400, 24);
+      ctx.fillStyle = navy;
+      ctx.fillRect(left + labelW, rowY + 4, size, 32);
+      text(String(count), left + labelW + size + 14, rowY + 29, 400, 24);
+    });
+    y += venuesH;
+  }
+  for (const [label, value, note] of facts) {
+    rule(y);
+    text(label, left, y + 50, 400, 24);
+    let size = 36;
+    ctx.font = `700 36px ${FONT}`;
+    if (ctx.measureText(value).width > inner - labelW) { size = 24; ctx.font = `700 24px ${FONT}`; }
+    text(fitText(ctx, value, inner - labelW), left + labelW, y + 53, 700, size);
+    text(note, left + labelW, y + 90, 400, 24);
+    y += FACT;
+  }
+  return toBlob(canvas);
+}
+
+async function drawImage(items) {
+  const heading = imageHeading();
   const allText = heading + SITE.footer + "0123456789.@개중일월화수목금토…" +
     items.map((s) => s.title + s.venue + s.group).join("");
   // 폰트를 못 받아도 기본 글꼴로 이미지를 만듭니다.
@@ -524,7 +740,18 @@ async function drawImage(items) {
   return toBlob(canvas);
 }
 
-const imageName = () => (view === "calendar" ? `freewill-${MONTHS[monthIndex].key}.png` : "my-concerts.png");
+const imageName = () => ({
+  list: "my-concerts.png",
+  calendar: `freewill-${MONTHS[monthIndex].key}.png`,
+  report: "my-report.png",
+  band: "freewill-report.png",
+})[view];
+function makeImage(scope) {
+  if (view === "calendar") return drawCalendarImage();
+  if (view === "report") return drawSummaryImage(reportSummary(), imageHeading(), `${shows.length}개 중 ${seenShows().length}개`);
+  if (view === "band") return drawSummaryImage(bandSummary(), SITE.title, `공연 ${shows.length}개`);
+  return drawImage(scope === "all" ? shows : seenShows());
+}
 const imageFile = () => new File([blob], imageName(), { type: "image/png" });
 
 async function refreshImage() {
@@ -532,7 +759,7 @@ async function refreshImage() {
   const scope = document.querySelector("[name=scope]:checked").value;
   $("message").textContent = "";
   try {
-    const result = await (view === "calendar" ? drawCalendarImage() : drawImage(scope === "all" ? shows : seenShows()));
+    const result = await makeImage(scope);
     if (id !== renderId) return;
     blob = result;
     if (imageUrl) URL.revokeObjectURL(imageUrl);
@@ -582,11 +809,9 @@ css.setProperty("--title", SITE.colors.title);
 css.setProperty("--title-end", SITE.colors.titleEnd);
 renderList();
 renderCalendar();
+renderSummary($("band"), bandSummary());
 showView();
-document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => {
-  view = button.dataset.view;
-  store.set(VIEW, view);
-  showView();
-}));
+document.querySelectorAll("[data-view]").forEach((button) =>
+  button.addEventListener("click", () => setView(button.dataset.view)));
 document.fonts.ready.then(fitRows);
 addEventListener("resize", fitRows);
