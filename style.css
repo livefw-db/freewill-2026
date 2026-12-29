@@ -1,76 +1,98 @@
-:root { --bg: #2440d8; --ink: #101a4d; --stamp: #d9301a; }
+/* 글꼴: Galmuri (SIL Open Font License 1.1, https://github.com/quiple/galmuri) */
+@font-face {
+  font-family: Galmuri11; font-weight: 400; font-display: swap;
+  src: url("https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2") format("woff2");
+}
+@font-face {
+  font-family: Galmuri11; font-weight: 700; font-display: swap;
+  src: url("https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11-Bold.woff2") format("woff2");
+}
+
+:root {
+  --bg: #2440d8; --ink: #101a4d; --check: #ffd84d;
+  /* 계단처럼 깎인 도트 모서리 */
+  --corner: polygon(
+    0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0,
+    calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%,
+    6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px));
+}
 * { box-sizing: border-box; }
 body {
   margin: 0; background: var(--bg); color: #fff;
-  font: 400 16px/1.5 "IBM Plex Sans KR", sans-serif;
+  font: 400 12px/1.5 Galmuri11, monospace;
   word-break: keep-all; overflow-wrap: anywhere;
 }
 header, main, footer { max-width: 480px; margin: 0 auto; padding: 0 16px; }
-header { padding-top: 20px; }
-h1, h2 { font-family: "Black Han Sans", sans-serif; font-weight: 400; line-height: 1.1; margin: 0; }
-h1 { font-size: clamp(28px, 5vw, 36px); }
-header p { margin: 4px 0 10px; font-size: 14px; }
-.name { display: flex; align-items: center; gap: 10px; max-width: 340px; font-size: 13px; white-space: nowrap; }
+header { padding-top: 24px; }
+h1, h2 { font-weight: 700; line-height: 1.25; margin: 0; }
+h1 { font-size: 24px; }
+header p { margin: 6px 0 10px; }
+.name { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+/* 16px보다 작으면 아이폰이 입력할 때 화면을 확대합니다 */
 .name input {
-  flex: 1; min-width: 0; padding: 4px 0;
+  flex: 1; min-width: 0; height: 32px; padding: 0 8px;
   font: inherit; font-size: 16px; color: #fff; background: none;
-  border: 0; border-bottom: 1px solid #fff; border-radius: 0;
+  border: 3px solid #fff; border-radius: 0;
 }
 main { padding-bottom: 16px; }
-footer { padding-bottom: 84px; font-size: 12px; }
-section { margin-top: 16px; }
-section h2 { font-size: 18px; margin-bottom: 6px; }
+footer { padding-bottom: 96px; }
+section { margin-top: 18px; }
+section h2 { font-size: 12px; margin-bottom: 6px; }
 .tickets { display: grid; gap: 4px; }
 
 .ticket {
-  position: relative; display: grid; grid-template-columns: 70px minmax(0, 1fr) 36px;
-  align-items: center; height: 40px; border-radius: 4px; cursor: pointer;
-  background: rgb(255 255 255 / .1); transition: background .15s, color .15s;
+  position: relative; display: grid; grid-template-columns: 36px 60px minmax(0, 1fr);
+  align-items: center; height: 40px; cursor: pointer;
+  background: rgb(255 255 255 / .12); clip-path: var(--corner);
 }
 .ticket input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.date { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 5px; border-right: 1px dashed currentColor; font-size: 12px; }
-.date b { font: 400 16px/1 "Black Han Sans", sans-serif; }
-.info { display: flex; align-items: baseline; gap: .5em; padding: 0 2px 0 8px; overflow: hidden; white-space: nowrap; font-size: 14px; }
+.mark { width: 22px; height: 22px; margin-left: 8px; border: 2px solid currentColor; }
+.mark svg { display: block; width: 18px; height: 18px; visibility: hidden; }
+.date { display: flex; align-items: baseline; gap: 5px; }
+.info { display: flex; align-items: baseline; gap: .4em; padding-right: 6px; overflow: hidden; white-space: nowrap; font-size: 14px; }
 .info > * { flex: none; }
-.info b { font-weight: 600; }
 .info span { font-size: .86em; }
-.mark {
-  width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%;
-  border: 2px solid var(--stamp); color: var(--stamp);
-  font: 400 11px/1 "Black Han Sans", sans-serif;
-  opacity: 0; transform: rotate(-14deg) scale(1.5); transition: transform .16s ease-in, opacity .1s;
-}
 .ticket:has(:checked) { background: #fff; color: var(--ink); }
-.ticket:has(:checked) .mark { opacity: 1; transform: rotate(-14deg); }
-.ticket:has(:focus-visible), button:focus-visible, .button:focus-visible, .name input:focus-visible { outline: 3px solid #ffd84d; outline-offset: 3px; }
+.ticket:has(:checked) .mark { background: var(--check); }
+.ticket:has(:checked) .mark svg { visibility: visible; }
+.ticket:has(:focus-visible), button:focus-visible, .button:focus-visible { outline: 2px dashed currentColor; outline-offset: -6px; }
+.name input:focus-visible { outline: 3px solid var(--check); outline-offset: 0; }
 
 .bar {
   position: fixed; inset: auto 0 0; display: flex; align-items: center; gap: 8px;
   padding: 8px max(16px, calc((100vw - 448px) / 2)) calc(8px + env(safe-area-inset-bottom));
-  font-size: 14px;
   background: var(--ink);
+}
+.bar::before {
+  content: ""; position: absolute; inset: -8px 0 auto; height: 8px; pointer-events: none;
+  background: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 0 0 / 8px 8px;
 }
 .bar p { margin: 0 auto 0 0; white-space: nowrap; }
 button, .button {
-  min-height: 40px; padding: 7px 14px; border: 0; border-radius: 6px; cursor: pointer;
-  background: #fff; color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; white-space: nowrap;
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 0; cursor: pointer;
+  background: var(--check); color: var(--ink); clip-path: var(--corner);
+  font: inherit; font-weight: 700; text-decoration: none; white-space: nowrap;
 }
-button.quiet { background: none; color: inherit; padding-inline: 10px; }
+button:active, .button:active { transform: translateY(2px); }
+button.quiet { background: none; color: inherit; font-weight: 400; }
 button:disabled { opacity: .5; cursor: default; }
 [hidden] { display: none !important; }
 
-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 24px; border: 0; border-radius: 8px; color: var(--ink); background: #fff; }
+dialog {
+  width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px;
+  border: 4px solid var(--ink); color: var(--ink); background: #fff;
+}
 dialog::backdrop { background: rgb(5 10 40 / .75); }
-dialog h2 { font-size: 26px; }
-fieldset { border: 0; padding: 0; margin: 16px 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
-legend { font-size: 14px; }
-fieldset label { padding: 8px 0; cursor: pointer; }
-fieldset input { accent-color: var(--bg); }
-.preview { max-height: 46dvh; overflow: auto; background: #e4e7f5; text-align: center; }
+dialog h2 { font-size: 24px; }
+fieldset { border: 0; padding: 0; margin: 14px 0 8px; display: flex; flex-wrap: wrap; gap: 0 20px; }
+legend { padding: 0; }
+fieldset label { display: flex; align-items: center; gap: 6px; padding: 10px 0; cursor: pointer; }
+fieldset input { appearance: none; width: 16px; height: 16px; margin: 0; border: 2px solid var(--ink); }
+fieldset input:checked { background: var(--ink); box-shadow: inset 0 0 0 2px #fff; }
+fieldset input:focus-visible { outline: 2px dashed var(--ink); outline-offset: 3px; }
+.preview { max-height: 46dvh; overflow: auto; background: #e4e7f5; }
 .preview img { display: block; width: 100%; }
-.hint { font-size: 14px; margin: 10px 0; }
+.hint { margin: 10px 0; }
 #message:empty { display: none; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.actions button:not(.quiet), .actions .button { background: var(--bg); color: #fff; }
-@media (max-width: 420px) { .bar .quiet { font-size: 14px; } .bar button { padding-inline: 12px; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

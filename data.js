@@ -4,13 +4,12 @@
 
 const SITE = {
   title: "프리윌 공연 체크리스트",
-  description: "다녀온 프리윌 공연을 누르면 도장이 찍혀요.",
-  stamp: "관람",            // 도장 글자 (2글자 권장)
+  description: "다녀온 프리윌 공연을 누르면 체크돼요.",
   footer: "비공식 팬사이트 · 밴드 프리윌 @live_freewill",  // 화면과 이미지 맨 아래 문구
   colors: {
     background: "#2440d8",  // 배경
     ink: "#101a4d",         // 티켓 글자
-    stamp: "#d9301a",       // 도장
+    check: "#ffd84d",       // 체크 칸과 버튼
   },
 };
 

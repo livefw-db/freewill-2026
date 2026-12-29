@@ -46,6 +46,31 @@ function el(tag, className, text) {
   return node;
 }
 
+// 도트 체크 모양. 화면과 이미지가 같은 그림을 씁니다.
+const CHECK = [
+  ".........",
+  "........X",
+  ".......XX",
+  "X.....XX.",
+  "XX...XX..",
+  ".XX.XX...",
+  "..XXX....",
+  "...X.....",
+  ".........",
+];
+function eachDot(draw) {
+  CHECK.forEach((row, y) => [...row].forEach((dot, x) => { if (dot === "X") draw(x, y); }));
+}
+
+function checkMark() {
+  let path = "";
+  eachDot((x, y) => { path += `M${x} ${y}h1v1h-1z`; });
+  const mark = el("span", "mark");
+  mark.setAttribute("aria-hidden", "true");
+  mark.innerHTML = `<svg viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="currentColor" d="${path}"/></svg>`;
+  return mark;
+}
+
 function renderList() {
   for (const [name, items] of groups(shows)) {
     const section = el("section");
@@ -64,9 +89,7 @@ function renderList() {
       date.append(el("b", "", d.main), d.sub);
       const info = el("span", "info");
       info.append(el("b", "", show.title), el("span", "", venueText(show)));
-      const mark = el("span", "mark", SITE.stamp);
-      mark.setAttribute("aria-hidden", "true");
-      ticket.append(input, date, info, mark);
+      ticket.append(input, checkMark(), date, info);
       tickets.append(ticket);
     }
     section.append(el("h2", "", name), tickets);
@@ -98,8 +121,7 @@ function saveChecks() {
 }
 
 // ── 이미지 그리기 ──────────────────────────────
-const DISPLAY = '"Black Han Sans", sans-serif';
-const BODY = '"IBM Plex Sans KR", sans-serif';
+const FONT = "Galmuri11, monospace";
 
 function fitText(ctx, text, width) {
   if (ctx.measureText(text).width <= width) return text;
@@ -108,78 +130,62 @@ function fitText(ctx, text, width) {
   return chars.join("") + "…";
 }
 
+// 모서리가 계단처럼 깎인 상자
+function dotBox(ctx, x, y, w, h, dot) {
+  ctx.beginPath();
+  ctx.rect(x + dot * 2, y, w - dot * 4, dot);
+  ctx.rect(x + dot, y + dot, w - dot * 2, dot);
+  ctx.rect(x, y + dot * 2, w, h - dot * 4);
+  ctx.rect(x + dot, y + h - dot * 2, w - dot * 2, dot);
+  ctx.rect(x + dot * 2, y + h - dot, w - dot * 4, dot);
+  ctx.fill();
+}
+
 function drawTicket(ctx, show, x, y, w, h) {
   const checked = seen.has(show.id);
   const d = dateParts(show.date);
   const color = checked ? SITE.colors.ink : "#fff";
-  ctx.fillStyle = checked ? "#fff" : "rgba(255,255,255,.1)";
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 8);
-  ctx.fill();
+  ctx.fillStyle = checked ? "#fff" : "rgba(255,255,255,.12)";
+  dotBox(ctx, x, y, w, h, 4);
 
-  ctx.strokeStyle = ctx.fillStyle = color;
-  ctx.textBaseline = "middle";
-  const middle = y + h / 2 + 1;
-  ctx.lineWidth = 2;
-  ctx.setLineDash([5, 5]);
-  ctx.beginPath();
-  ctx.moveTo(x + 136, y + 4);
-  ctx.lineTo(x + 136, y + h - 4);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.font = `400 30px ${DISPLAY}`;
-  ctx.fillText(d.main, x + 12, middle);
-  ctx.font = `400 21px ${BODY}`;
-  ctx.fillText(d.sub, x + 103, middle);
-
-  // 공연명과 공연장이 한 줄에 들어갈 때까지 글자를 줄입니다.
-  const textX = x + 154;
-  const textWidth = w - 154 - (checked ? 60 : 12);
-  const venue = venueText(show);
-  const gap = venue ? 14 : 0;
-  let size = 28, titleWidth, venueWidth;
-  do {
-    ctx.font = `400 ${size * 0.82}px ${BODY}`;
-    venueWidth = ctx.measureText(venue).width;
-    ctx.font = `600 ${size}px ${BODY}`;
-    titleWidth = ctx.measureText(show.title).width;
-    size -= 0.5;
-  } while (titleWidth + gap + venueWidth > textWidth && size >= 14);
-  size += 0.5;
-  const title = fitText(ctx, show.title, textWidth - gap - venueWidth);
-  ctx.fillText(title, textX, middle);
-  titleWidth = ctx.measureText(title).width;
-  ctx.font = `400 ${size * 0.82}px ${BODY}`;
-  ctx.fillText(venue, textX + titleWidth + gap, middle);
-
+  const boxX = x + 16, boxY = y + (h - 36) / 2;
   if (checked) {
-    ctx.save();
-    ctx.translate(x + w - 32, y + h / 2);
-    ctx.rotate(-0.24);
-    ctx.strokeStyle = ctx.fillStyle = SITE.colors.stamp;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, 22, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.textAlign = "center";
-    ctx.font = `400 16px ${DISPLAY}`;
-    ctx.fillText(SITE.stamp, 0, 1, 37);
-    ctx.restore();
+    ctx.fillStyle = SITE.colors.check;
+    ctx.fillRect(boxX, boxY, 36, 36);
   }
-  ctx.textBaseline = "alphabetic";
+  ctx.strokeStyle = ctx.fillStyle = color;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(boxX + 2, boxY + 2, 32, 32);
+  if (checked) eachDot((dx, dy) => ctx.fillRect(boxX + 4 + dx * 3, boxY + 4 + dy * 3, 3, 3));
+
+  // 갈무리 글꼴은 12의 배수 크기에서 도트가 또렷합니다.
+  const baseline = y + h / 2 + 9;
+  ctx.font = `700 24px ${FONT}`;
+  ctx.fillText(d.main, x + 72, baseline);
+  ctx.font = `400 24px ${FONT}`;
+  ctx.fillText(d.sub, x + 160, baseline);
+
+  const venue = venueText(show);
+  const textX = x + 208;
+  const textWidth = w - 224;
+  const venueWidth = venue ? Math.ceil(ctx.measureText(venue).width) + 16 : 0;
+  ctx.font = `700 24px ${FONT}`;
+  const title = fitText(ctx, show.title, textWidth - venueWidth);
+  ctx.fillText(title, textX, baseline);
+  const venueX = Math.round(textX + ctx.measureText(title).width + 16);
+  ctx.font = `400 24px ${FONT}`;
+  ctx.fillText(venue, venueX, baseline);
 }
 
 async function drawImage(items) {
   const name = $("name").value.trim();
   const heading = name ? `${name}의 ${SITE.title}` : SITE.title;
-  const allText = heading + SITE.stamp + SITE.footer + "0123456789.@개중일월화수목금토…" +
+  const allText = heading + SITE.footer + "0123456789.@개중일월화수목금토…" +
     items.map((s) => s.title + s.venue + s.group).join("");
   // 폰트를 못 받아도 기본 글꼴로 이미지를 만듭니다.
   await Promise.allSettled([
-    document.fonts.load(`400 32px ${DISPLAY}`, allText),
-    document.fonts.load(`400 20px ${BODY}`, allText),
-    document.fonts.load(`600 25px ${BODY}`, allText),
+    document.fonts.load(`400 24px ${FONT}`, allText),
+    document.fonts.load(`700 24px ${FONT}`, allText),
   ]);
 
   const W = 1080, PAD = 40, GAP = 8, ROW = 56;
@@ -198,19 +204,19 @@ async function drawImage(items) {
 
   ctx.fillStyle = "#fff";
   const total = `${shows.length}개 중 ${seenShows().length}개`;
-  ctx.font = `600 28px ${BODY}`;
+  ctx.font = `400 24px ${FONT}`;
   const totalWidth = ctx.measureText(total).width;
-  ctx.fillText(total, W - PAD - totalWidth, 88);
+  ctx.fillText(total, Math.round(W - PAD - totalWidth), 88);
   const headingWidth = W - PAD * 2 - totalWidth - 24;
-  let size = 62;
-  do { ctx.font = `400 ${size}px ${DISPLAY}`; size -= 2; }
-  while (ctx.measureText(heading).width > headingWidth && size > 32);
+  let size = 72;
+  do { size -= 12; ctx.font = `700 ${size}px ${FONT}`; }
+  while (ctx.measureText(heading).width > headingWidth && size > 24);
   ctx.fillText(fitText(ctx, heading, headingWidth), PAD, 88);
 
   let y = top;
   for (const [group, list] of sections) {
     ctx.fillStyle = "#fff";
-    ctx.font = `400 28px ${DISPLAY}`;
+    ctx.font = `700 24px ${FONT}`;
     ctx.fillText(fitText(ctx, group, W - PAD * 2), PAD, y + 28);
     y += 44;
     list.forEach((show, i) => drawTicket(
@@ -221,7 +227,7 @@ async function drawImage(items) {
   }
   if (SITE.footer) {
     ctx.fillStyle = "#fff";
-    ctx.font = `400 20px ${BODY}`;
+    ctx.font = `400 24px ${FONT}`;
     ctx.fillText(fitText(ctx, SITE.footer, W - PAD * 2), PAD, height - 30);
   }
   return new Promise((resolve, reject) =>
@@ -278,7 +284,7 @@ $("name").value = store.get(NAME) || "";
 const css = document.documentElement.style;
 css.setProperty("--bg", SITE.colors.background);
 css.setProperty("--ink", SITE.colors.ink);
-css.setProperty("--stamp", SITE.colors.stamp);
+css.setProperty("--check", SITE.colors.check);
 renderList();
 updateCount();
 fitRows();
