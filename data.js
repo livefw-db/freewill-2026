@@ -39,7 +39,7 @@ const SHOWS = [
   { id: 16, date: "2026-11-14", title: "숨고르기", venue: "언플러그드 라운지", group: "", poster: "2026-11-14.jpg", insta: "https://www.instagram.com/p/De-7fWKpowg/" },
   { id: 17, date: "2026-11-15", title: "DRINK AND DANCE", venue: "클럽 프리버드", group: "", poster: "2026-11-15.jpg", insta: "https://www.instagram.com/p/Dfr7BN_Cjrz/" },
   { id: 18, date: "2026-11-21", title: "야간비행", venue: "클럽 프리버드", group: "", poster: "2026-11-21.jpg", insta: "https://www.instagram.com/p/DfPo2nSiGaC/" },
-  { id: 19, date: "2026-11-25", title: "성동북마루 Acoustic Live", venue: "성동북마루", group: "", poster: "", insta: "" },
+  { id: 19, date: "2026-11-25", title: "성동책마루 Acoustic Live", venue: "성동책마루", group: "", poster: "", insta: "" },
   { id: 20, date: "2026-12-04", title: "NO TURNING BACK", venue: "클럽 프리버드", group: "", poster: "2026-12-04.jpg", insta: "https://www.instagram.com/p/Dftw63TCRmF/" },
   { id: 21, date: "2026-12-11", title: "It's Friday, I'm in Love", venue: "클럽 FF", group: "", poster: "2026-12-11.jpg", insta: "https://www.instagram.com/p/DgkE1-mPAfQ/" },
   { id: 22, date: "2026-12-24", title: "CHRISTM★S EVE", venue: "클럽 프리버드", group: "", poster: "2026-12-24.jpg", insta: "https://www.instagram.com/p/DgwFKTvTM1A/" },
@@ -56,5 +56,5 @@ const VENUES = {
   "클럽 A.O.R": { area: "마포구", map: 13719721, insta: "clubaor" },
   "합정 HERMIT": { area: "마포구", map: 1333049180, insta: "hermit_kr" },
   "언플러그드 라운지": { area: "마포구", map: 20000829, insta: "unplugged.lounge" },
-  "성동북마루": { area: "성동구" },
+  "성동책마루": { area: "성동구", map: 808929855 },
 };

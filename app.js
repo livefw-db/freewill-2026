@@ -317,7 +317,7 @@ function chartBlock(title, className, rows, fill) {
   }
   const heading = el("h3", "", title);
   if (list.querySelector("button")) heading.append(el("small", "", "달을 누르면 캘린더로 이동해요"));
-  if (list.querySelector("a")) heading.append(el("small", "", "누르면 인스타그램으로 이동해요"));
+  if (list.querySelector("a")) heading.append(el("small", "", "누르면 공연장 인스타그램으로 이동해요"));
   block.append(heading, list);
   return block;
 }
