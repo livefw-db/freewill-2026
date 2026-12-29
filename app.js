@@ -283,7 +283,9 @@ function chartBlock(title, className, rows, fill) {
     fill(row, name, String(count));
     list.append(row);
   }
-  block.append(el("h3", "", title), list);
+  const heading = el("h3", "", title);
+  if (list.querySelector("button")) heading.append(el("small", "", "달을 누르면 캘린더로 이동해요"));
+  block.append(heading, list);
   return block;
 }
 
@@ -311,7 +313,17 @@ function renderSummary(target, summary) {
   box.append(hero);
   for (const [title, rows] of summary.columns ?? []) {
     box.append(chartBlock(title, "columns", rows, (row, name, count) => {
-      row.append(count, el("i"), el("span", "", name));
+      // 공연이 있는 달은 누르면 그 달 캘린더로 이동합니다.
+      const index = MONTHS.findIndex((month) => month.label === name);
+      let column = row;
+      if (index >= 0) {
+        column = el("button");
+        column.type = "button";
+        column.setAttribute("aria-label", `${name} 공연 ${count}번, 캘린더 보기`);
+        column.addEventListener("click", () => openMonth(index));
+        row.append(column);
+      }
+      column.append(count, el("i"), el("span", "", name));
     }));
   }
   if (summary.venues) {
@@ -338,6 +350,13 @@ function setView(next) {
   view = next;
   store.set(VIEW, view);
   showView();
+}
+function openMonth(index) {
+  monthIndex = index;
+  renderCalendar();
+  setView("calendar");
+  scrollTo(0, 0);
+  document.querySelector("[data-view=calendar]").focus({ preventScroll: true });
 }
 // 내 체크 기록으로 만드는 화면인지
 const usesChecks = () => view === "list" || view === "report";

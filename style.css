@@ -117,9 +117,13 @@ section h2 { padding: 6px 4px; }
 .progress i { flex: 1; }
 .progress .on { background: var(--title); }
 .chart { padding: 10px 0 12px; }
-.chart h3 { margin: 0 0 8px; font-size: 12px; }
+.chart h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-size: 12px; }
+.chart small { font-size: 12px; font-weight: 400; color: #555; }
 .columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; text-align: center; }
-.columns li { display: flex; flex-direction: column; justify-content: flex-end; height: 124px; }
+.columns li, .columns button { display: flex; flex-direction: column; justify-content: flex-end; height: 124px; }
+.columns button { align-items: stretch; width: 100%; padding: 0; background: none; box-shadow: none; line-height: inherit; }
+.columns button span { color: #0000d0; text-decoration: underline; }
+.columns button:hover { background: #e4e4e4; }
 .columns i { width: 20px; height: calc(var(--size) * 80px); margin: 0 auto; background: var(--title); }
 .columns span { margin-top: 1px; border-top: 1px solid #808080; line-height: 22px; }
 .bars { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
@@ -151,7 +155,7 @@ button, .button {
 }
 #make, #save, #share, #detail-link { font-weight: 700; }
 button:active:enabled, .button:active { box-shadow: var(--sunken); }
-.shows button:active:enabled, .day:active:enabled { box-shadow: none; }
+.shows button:active:enabled, .day:active:enabled, .columns button:active:enabled { box-shadow: none; }
 button:disabled { color: #808080; text-shadow: 1px 1px #fff; cursor: default; }
 button:focus-visible, .button:focus-visible, .shows a:focus-visible { outline: 1px dotted #000; outline-offset: -5px; }
 .titlebar button:focus-visible { outline: 2px solid #fff; outline-offset: 0; }
