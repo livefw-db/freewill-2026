@@ -45,3 +45,14 @@ const SHOWS = [
   { id: 22, date: "2026-12-24", title: "CHRISTM★S EVE", venue: "클럽 프리버드", group: "", poster: "2026-12-24.jpg", insta: "https://www.instagram.com/p/DgwFKTvTM1A/" },
   { id: 23, date: "2026-12-31", title: "NEW YEAR'S DAY", venue: "클럽 프리버드", group: "", poster: "2026-12-31.jpg", insta: "https://www.instagram.com/p/Dg5RyAHCwP6/" },
 ];
+
+// 공연장 인스타그램 아이디. 왼쪽 이름은 위의 venue와 똑같이 적습니다 (없는 공연장은 링크 없이 나옵니다)
+const VENUES = {
+  "클럽 프리버드": "clubfreebird",
+  "클럽 FF": "hongdaeff",
+  "펫사운즈": "petsoundsmusicpub",
+  "듈스튜디오": "dule_studio",
+  "클럽 A.O.R": "clubaor",
+  "합정 HERMIT": "hermit_kr",
+  "언플러그드 라운지": "unplugged.lounge",
+};

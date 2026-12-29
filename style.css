@@ -52,7 +52,7 @@ main { padding: 8px 5px 5px; }
 }
 .views { display: flex; padding-left: 3px; }
 .views button {
-  position: relative; min-height: 34px; margin-top: 2px; padding: 0 11px; justify-content: center;
+  position: relative; min-height: 34px; margin-top: 2px; padding: 0 clamp(3px, calc((100vw - 290px) / 9), 11px); justify-content: center;
   box-shadow: inset 1px 1px #fff, inset -1px 0 #0a0a0a, inset -2px 0 #808080;
 }
 .views button[aria-pressed="true"] { margin: 0 -2px -2px; padding-bottom: 2px; z-index: 1; font-weight: 700; }
@@ -126,8 +126,11 @@ section h2 { padding: 6px 4px; }
 .columns button:hover { background: #e4e4e4; }
 .columns i { width: 20px; height: calc(var(--size) * 80px); margin: 0 auto; background: var(--title); }
 .columns span { margin-top: 1px; border-top: 1px solid #808080; line-height: 22px; }
-.bars { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.bars li { display: grid; grid-template-columns: 118px minmax(0, 1fr); align-items: center; line-height: 20px; }
+.bars { display: grid; margin: 0; padding: 0; list-style: none; }
+.bars li > a, .bars li:not(:has(a)) { display: grid; grid-template-columns: 118px minmax(0, 1fr); align-items: center; min-height: 28px; line-height: 20px; color: inherit; text-decoration: none; }
+.bars a span { color: #0000d0; text-decoration: underline; }
+.bars a:hover { background: #e4e4e4; }
+.bars a:focus-visible { outline: 1px dotted #000; }
 .bars div { white-space: nowrap; display: flex; align-items: center; gap: 6px; padding-right: 30px; }
 .bars i { flex: none; width: calc(var(--size) * 100%); height: 14px; background: var(--title); }
 .facts { margin: 0; }

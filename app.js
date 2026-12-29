@@ -281,6 +281,7 @@ function chartBlock(title, className, rows, fill) {
   }
   const heading = el("h3", "", title);
   if (list.querySelector("button")) heading.append(el("small", "", "달을 누르면 캘린더로 이동해요"));
+  if (list.querySelector("a")) heading.append(el("small", "", "누르면 인스타그램으로 이동해요"));
   block.append(heading, list);
   return block;
 }
@@ -326,7 +327,16 @@ function renderSummary(target, summary) {
     box.append(chartBlock("공연장별 공연 수", "bars", summary.venues, (row, name, count) => {
       const bar = el("div");
       bar.append(el("i"), count);
-      row.append(name, bar);
+      let line = row;
+      if (VENUES[name]) {
+        line = el("a");
+        line.href = `https://www.instagram.com/${VENUES[name]}/`;
+        line.target = "_blank";
+        line.rel = "noopener";
+        line.setAttribute("aria-label", `${name} 공연 ${count}번, 인스타그램 보기`);
+        row.append(line);
+      }
+      line.append(el("span", "", name), bar);
     }));
   }
   const facts = el("dl", "facts");
