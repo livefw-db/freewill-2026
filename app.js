@@ -787,14 +787,14 @@ async function drawStory(summary, best) {
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = BG;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const { side, gap } = FRAME, top = 250, bottom = 1650;
+  const { side, gap } = FRAME, top = 250, bottom = 1670;
   const left = side + 44, inner = CARD_W - 88, middle = canvas.width / 2;
   drawText(ctx, heading, side + 8, 208, { size: 60, weight: 700, min: 34, width: CARD_W - 16 });
   drawText(ctx, SITE.footer, side + 8, bottom + 58, { size: 28, color: SUB, width: 700 });
   drawText(ctx, "Fan page", canvas.width - side - 8, bottom + 58, { size: 26, color: SUB, align: "right" });
 
   // 다녀온 횟수
-  const countH = best ? 330 : 500, big = best ? 150 : 270;
+  const countH = best ? 304 : 500, big = best ? 128 : 270;
   card(ctx, top, countH);
   drawText(ctx, summary.big, left - 4, top + countH - 164, { size: big, weight: 700, color: MAIN });
   drawText(ctx, summary.text, left, top + countH - 98, { size: 38, min: 28, width: inner });
@@ -816,7 +816,7 @@ async function drawStory(summary, best) {
   }
 
   // 올해의 공연
-  const factH = 160, bestH = bottom - next - gap - factH;
+  const factH = 294, bestH = bottom - next - gap - factH;
   card(ctx, next, bestH);
   box(ctx, middle - 190, next + 28, 380, 58, 18, "#fdeadb");
   drawText(ctx, BEST_TITLE, middle, next + 68, { size: 32, weight: 700, color: "#b04a00", align: "center" });
@@ -829,9 +829,20 @@ async function drawStory(summary, best) {
 
   const factY = bottom - factH, half = inner / 2;
   card(ctx, factY, factH);
-  summary.facts.slice(0, 2).forEach(([label, value, note], i) => {
-    drawText(ctx, label, left + half * i, factY + 62, { size: 28, color: SUB });
-    drawText(ctx, `${value} ${note}`, left + half * i, factY + 114, { size: 38, weight: 600, min: 24, width: half - 24 });
+  summary.facts.forEach(([label, value, note], i) => {
+    const x = left + half * (i % 2), width = half - 24;
+    if (i < 2) {
+      // 공연장과 달은 굵게, 횟수는 작고 연하게 써서 구분합니다.
+      drawText(ctx, label, x, factY + 50, { size: 26, color: SUB });
+      ctx.font = `400 28px ${FONT}`;
+      const room = width - ctx.measureText(note).width - 12;
+      const used = drawText(ctx, value, x, factY + 98, { size: 40, weight: 700, min: 24, width: room });
+      drawText(ctx, note, x + used + 12, factY + 98, { size: 28, color: SUB });
+      return;
+    }
+    drawText(ctx, label, x, factY + 166, { size: 26, color: SUB });
+    drawText(ctx, value, x, factY + 212, { size: 36, weight: 700, min: 22, width });
+    drawText(ctx, note, x, factY + 254, { size: 26, color: SUB, width });
   });
   return toBlob(canvas);
 }
