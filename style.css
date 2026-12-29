@@ -70,7 +70,9 @@ section h2 { padding: 6px 4px; }
 .mark svg { display: block; width: 14px; height: 14px; visibility: hidden; }
 .ticket:has(:checked) .mark svg { visibility: visible; }
 .ticket:has(:checked) { background: var(--title); color: #fff; }
-.date { display: flex; align-items: baseline; gap: 5px; }
+.date { display: flex; align-items: baseline; gap: 3px; }
+/* 숫자마다 폭이 달라도 요일이 같은 자리에 오도록 고정합니다 */
+.date b { flex: 0 0 37px; }
 .info { display: flex; align-items: baseline; gap: .4em; padding-right: 4px; overflow: hidden; white-space: nowrap; font-size: 14px; }
 .info > * { flex: none; }
 .info span { font-size: .86em; }
