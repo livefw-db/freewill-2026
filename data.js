@@ -7,9 +7,9 @@ const SITE = {
   description: "다녀온 공연을 누르면 체크돼요.",
   footer: "밴드 프리윌 @live_freewill",  // 화면과 이미지 맨 아래 문구
   colors: {
-    background: "#2440d8",  // 배경
-    ink: "#101a4d",         // 티켓 글자
-    check: "#ffd84d",       // 체크 칸과 버튼
+    background: "#2c58dc",  // 파랑 (배경)
+    sky: "#ea8937",         // 주황 (하늘, 아래 메뉴, 체크 칸)
+    ink: "#1a3795",         // 흰 티켓 위의 글자
   },
 };
 
