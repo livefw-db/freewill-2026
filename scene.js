@@ -1,6 +1,8 @@
-// 맨 위 배경: 주황 하늘 아래로 도트 구름이 파란 바탕에 흩어집니다.
+// 전체 배경: 위는 주황 하늘, 가운데는 도트 구름, 아래는 파랑입니다.
 // 화면과 공유 이미지가 같은 그림을 씁니다. 한 칸이 도트 하나입니다.
-function drawScene(cols, rows, horizon, colors) {
+function drawScene(cols, rows, colors) {
+  const horizon = Math.round(rows * 0.44);
+  const depth = rows * 0.34;
   const canvas = document.createElement("canvas");
   canvas.width = cols;
   canvas.height = rows;
@@ -20,18 +22,18 @@ function drawScene(cols, rows, horizon, colors) {
     return top * (1 - fy) + bottom * fy;
   };
   const cloud = (x, y) =>
-    noise(x / 26, y / 13) * 0.55 + noise(x / 11 + 40, y / 7) * 0.28 + noise(x / 4 + 90, y / 3) * 0.17;
+    noise(x / 38, y / 26) * 0.55 + noise(x / 15 + 40, y / 11) * 0.3 + noise(x / 5 + 90, y / 4) * 0.15;
 
   ctx.fillStyle = colors.sky;
   ctx.fillRect(0, 0, cols, horizon);
   ctx.fillStyle = colors.background;
   ctx.fillRect(0, horizon, cols, rows - horizon);
   for (let y = horizon; y < rows; y++) {
-    const fade = (y - horizon) / (rows - horizon);
+    const fade = (y - horizon) / depth;
     for (let x = 0; x < cols; x++) {
-      const density = cloud(x - cols / 2 + 500, y - horizon) - (0.34 + fade * 0.5);
+      const density = cloud(x - cols / 2 + 500, y - horizon) - (0.33 + fade * 0.42);
       if (density > 0) ctx.fillStyle = "#fff";
-      else if (density > -0.05 && (x + y) % 2 === 0) ctx.fillStyle = colors.sky;
+      else if (density > -0.06 && (x + y) % 2 === 0) ctx.fillStyle = colors.sky;
       else continue;
       ctx.fillRect(x, y, 1, 1);
     }

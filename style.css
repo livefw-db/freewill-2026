@@ -24,18 +24,18 @@ body {
   word-break: keep-all; overflow-wrap: anywhere;
 }
 header, main, footer { max-width: 480px; margin: 0 auto; padding: 0 16px; }
-.scene { position: relative; height: 165px; overflow: hidden; }
+.scene { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; overflow: hidden; z-index: -1; }
 .scene canvas { position: absolute; top: 0; left: 50%; transform: translateX(-50%); image-rendering: pixelated; }
-.intro { position: relative; max-width: 480px; margin: 0 auto; padding: 18px 16px; color: var(--ink); }
-.intro p { margin: 6px 0 0; }
+header { padding-top: 20px; color: var(--ink); }
+header p { margin: 6px 0 12px; }
 h1, h2 { font-weight: 700; line-height: 1.25; margin: 0; }
 h1 { font-size: 24px; }
 .name { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 /* 16px보다 작으면 아이폰이 입력할 때 화면을 확대합니다 */
 .name input {
   flex: 1; min-width: 0; height: 32px; padding: 0 8px;
-  font: inherit; font-size: 16px; color: #fff; background: none;
-  border: 3px solid #fff; border-radius: 0;
+  font: inherit; font-size: 16px; color: var(--ink); background: #fff;
+  border: 3px solid var(--ink); border-radius: 0;
 }
 main { padding-bottom: 16px; }
 footer { padding-bottom: 96px; }
@@ -46,7 +46,12 @@ section h2 { font-size: 12px; margin-bottom: 6px; }
 .ticket {
   position: relative; display: grid; grid-template-columns: 36px 60px minmax(0, 1fr);
   align-items: center; height: 40px; cursor: pointer;
-  background: rgb(16 26 77 / .28); clip-path: var(--corner);
+  background: rgb(24 54 168 / .82); clip-path: var(--corner); isolation: isolate;
+}
+/* 흰 구름 위에서도 보이도록 체크한 티켓에는 남색 테두리를 둡니다 */
+.ticket:has(:checked)::before {
+  content: ""; position: absolute; inset: 2px; z-index: -1;
+  background: #fff; clip-path: var(--corner);
 }
 .ticket input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .mark { width: 22px; height: 22px; margin-left: 8px; border: 2px solid currentColor; }
@@ -55,7 +60,7 @@ section h2 { font-size: 12px; margin-bottom: 6px; }
 .info { display: flex; align-items: baseline; gap: .4em; padding-right: 6px; overflow: hidden; white-space: nowrap; font-size: 14px; }
 .info > * { flex: none; }
 .info span { font-size: .86em; }
-.ticket:has(:checked) { background: #fff; color: var(--ink); }
+.ticket:has(:checked) { background: var(--ink); color: var(--ink); }
 .ticket:has(:checked) .mark { background: var(--check); }
 .ticket:has(:checked) .mark svg { visibility: visible; }
 .ticket:has(:focus-visible), button:focus-visible, .button:focus-visible { outline: 2px dashed currentColor; outline-offset: -6px; }

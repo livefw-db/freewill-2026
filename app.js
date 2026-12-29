@@ -122,17 +122,16 @@ function saveChecks() {
 }
 
 // 화면 너비에 맞춰 배경 그림을 다시 그립니다.
-let sceneCols = 0;
+let sceneSize = "";
 function renderScene() {
   const DOT = 3;
   const cols = Math.ceil(innerWidth / DOT / 2) * 2;
-  if (cols === sceneCols) return;
-  sceneCols = cols;
-  const canvas = drawScene(cols, $("scene").clientHeight / DOT, 29, SITE.colors);
+  const rows = Math.ceil($("scene").clientHeight / DOT);
+  if (`${cols}x${rows}` === sceneSize) return;
+  sceneSize = `${cols}x${rows}`;
+  const canvas = drawScene(cols, rows, SITE.colors);
   canvas.style.width = `${cols * DOT}px`;
-  canvas.setAttribute("aria-hidden", "true");
-  $("scene").querySelector("canvas")?.remove();
-  $("scene").prepend(canvas);
+  $("scene").replaceChildren(canvas);
 }
 
 // ── 이미지 그리기 ──────────────────────────────
@@ -160,8 +159,12 @@ function drawTicket(ctx, show, x, y, w, h) {
   const checked = seen.has(show.id);
   const d = dateParts(show.date);
   const color = checked ? SITE.colors.ink : "#fff";
-  ctx.fillStyle = checked ? "#fff" : "rgba(16,26,77,.28)";
+  ctx.fillStyle = checked ? SITE.colors.ink : "rgba(24,54,168,.82)";
   dotBox(ctx, x, y, w, h, 4);
+  if (checked) {
+    ctx.fillStyle = "#fff";
+    dotBox(ctx, x + 4, y + 4, w - 8, h - 8, 4);
+  }
 
   const boxX = x + 16, boxY = y + (h - 36) / 2;
   if (checked) {
@@ -205,7 +208,7 @@ async function drawImage(items) {
 
   const W = 1080, PAD = 40, GAP = 8, ROW = 56;
   const sections = groups(items);
-  const top = 270;
+  const top = 130;
   const bottom = SITE.footer ? 64 : 32;
   const height = top + bottom + sections.reduce(
     (sum, [group, list]) => sum + (group ? 44 : 0) + list.length * (ROW + GAP) + 12, 0);
@@ -214,12 +217,10 @@ async function drawImage(items) {
   canvas.width = W;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = SITE.colors.background;
-  ctx.fillRect(0, 0, W, height);
-
-  const SCENE = 264, DOT = 6;
+  const DOT = 6;
+  const sceneRows = Math.ceil(height / DOT);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(drawScene(W / DOT, SCENE / DOT, 21, SITE.colors), 0, 0, W, SCENE);
+  ctx.drawImage(drawScene(W / DOT, sceneRows, SITE.colors), 0, 0, W, sceneRows * DOT);
 
   ctx.fillStyle = SITE.colors.ink;
   const total = `${shows.length}개 중 ${seenShows().length}개`;
