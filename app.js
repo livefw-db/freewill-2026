@@ -25,7 +25,7 @@ let renderId = 0;
 function dateParts(date) {
   const [year, month, day] = date.split("-");
   const weekday = "일월화수목금토"[new Date(Date.UTC(+year, month - 1, +day)).getUTCDay()];
-  return { main: `${month}.${day}`, sub: `${year} ${weekday}` };
+  return { main: `${month}.${day}`, sub: weekday };
 }
 
 function groups(items) {
@@ -113,49 +113,50 @@ function drawTicket(ctx, show, x, y, w, h) {
 
   ctx.strokeStyle = ctx.fillStyle = color;
   ctx.lineWidth = 2;
-  ctx.setLineDash([6, 6]);
+  ctx.setLineDash([5, 5]);
   ctx.beginPath();
-  ctx.moveTo(x + 116, y + 6);
-  ctx.lineTo(x + 116, y + h - 6);
+  ctx.moveTo(x + 92, y + 5);
+  ctx.lineTo(x + 92, y + h - 5);
   ctx.stroke();
   ctx.setLineDash([]);
 
   ctx.textAlign = "center";
-  ctx.font = `400 32px ${DISPLAY}`;
-  ctx.fillText(d.main, x + 58, y + 50);
-  ctx.font = `400 18px ${BODY}`;
-  ctx.fillText(d.sub, x + 58, y + 80);
+  ctx.font = `400 26px ${DISPLAY}`;
+  ctx.fillText(d.main, x + 46, y + 38);
+  ctx.font = `400 17px ${BODY}`;
+  ctx.fillText(d.sub, x + 46, y + 62);
 
   ctx.textAlign = "left";
-  const textWidth = w - 134 - (checked ? 92 : 16);
-  ctx.font = `600 25px ${BODY}`;
+  const textX = x + 108;
+  const textWidth = w - 108 - (checked ? 76 : 12);
+  ctx.font = `600 23px ${BODY}`;
   let lines = [show.title];
   if (ctx.measureText(show.title).width > textWidth) {
-    ctx.font = `600 22px ${BODY}`;
+    ctx.font = `600 19px ${BODY}`;
     lines = twoLines(ctx, show.title, textWidth);
   }
-  const step = lines.length > 1 ? 27 : 32;
-  let lineY = y + (show.venue ? 48 : 62) - (lines.length - 1) * 13;
+  const wrapped = lines.length > 1;
+  let lineY = y + (wrapped ? 25 : show.venue ? 36 : 48);
   for (const line of lines) {
-    ctx.fillText(line, x + 134, lineY);
-    lineY += step;
+    ctx.fillText(line, textX, lineY);
+    lineY += wrapped ? 22 : 27;
   }
-  ctx.font = `400 20px ${BODY}`;
-  ctx.fillText(fitText(ctx, show.venue, textWidth), x + 134, lineY);
+  ctx.font = `400 18px ${BODY}`;
+  ctx.fillText(fitText(ctx, show.venue, textWidth), textX, lineY);
 
   if (checked) {
     ctx.save();
-    ctx.translate(x + w - 48, y + h / 2);
+    ctx.translate(x + w - 40, y + h / 2);
     ctx.rotate(-0.24);
     ctx.strokeStyle = ctx.fillStyle = SITE.colors.stamp;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
     ctx.stroke();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `400 23px ${DISPLAY}`;
-    ctx.fillText(SITE.stamp, 0, 1, 56);
+    ctx.font = `400 19px ${DISPLAY}`;
+    ctx.fillText(SITE.stamp, 0, 1, 46);
     ctx.restore();
   }
 }
@@ -172,14 +173,14 @@ async function drawImage(items) {
     document.fonts.load(`600 25px ${BODY}`, allText),
   ]);
 
-  const W = 1080, PAD = 48, GAP = 12, ROW = 104;
+  const W = 1080, PAD = 40, GAP = 8, ROW = 80;
   const cols = items.length > 8 ? 2 : 1;
   const colW = (W - PAD * 2 - GAP * (cols - 1)) / cols;
   const sections = groups(items);
-  const top = 236;
-  const bottom = SITE.footer ? 92 : 48;
+  const top = 122;
+  const bottom = SITE.footer ? 64 : 32;
   const height = top + bottom + sections.reduce(
-    (sum, [, list]) => sum + 64 + Math.ceil(list.length / cols) * (ROW + GAP) + 20, 0);
+    (sum, [, list]) => sum + 44 + Math.ceil(list.length / cols) * (ROW + GAP) + 12, 0);
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -189,30 +190,33 @@ async function drawImage(items) {
   ctx.fillRect(0, 0, W, height);
 
   ctx.fillStyle = "#fff";
-  let size = 84;
+  const total = `${shows.length}개 중 ${seenShows().length}개`;
+  ctx.font = `600 28px ${BODY}`;
+  const totalWidth = ctx.measureText(total).width;
+  ctx.fillText(total, W - PAD - totalWidth, 88);
+  const headingWidth = W - PAD * 2 - totalWidth - 24;
+  let size = 62;
   do { ctx.font = `400 ${size}px ${DISPLAY}`; size -= 2; }
-  while (ctx.measureText(heading).width > W - PAD * 2 && size > 36);
-  ctx.fillText(fitText(ctx, heading, W - PAD * 2), PAD, 128);
-  ctx.font = `600 32px ${BODY}`;
-  ctx.fillText(`${shows.length}개 중 ${seenShows().length}개`, PAD, 186);
+  while (ctx.measureText(heading).width > headingWidth && size > 32);
+  ctx.fillText(fitText(ctx, heading, headingWidth), PAD, 88);
 
   let y = top;
   for (const [group, list] of sections) {
     ctx.fillStyle = "#fff";
-    ctx.font = `400 36px ${DISPLAY}`;
-    ctx.fillText(fitText(ctx, group, W - PAD * 2), PAD, y + 40);
-    y += 64;
+    ctx.font = `400 28px ${DISPLAY}`;
+    ctx.fillText(fitText(ctx, group, W - PAD * 2), PAD, y + 28);
+    y += 44;
     list.forEach((show, i) => drawTicket(
       ctx, show,
       PAD + (i % cols) * (colW + GAP),
       y + Math.floor(i / cols) * (ROW + GAP),
       colW, ROW));
-    y += Math.ceil(list.length / cols) * (ROW + GAP) + 20;
+    y += Math.ceil(list.length / cols) * (ROW + GAP) + 12;
   }
   if (SITE.footer) {
     ctx.fillStyle = "#fff";
-    ctx.font = `400 24px ${BODY}`;
-    ctx.fillText(fitText(ctx, SITE.footer, W - PAD * 2), PAD, height - 44);
+    ctx.font = `400 20px ${BODY}`;
+    ctx.fillText(fitText(ctx, SITE.footer, W - PAD * 2), PAD, height - 30);
   }
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/png"));
