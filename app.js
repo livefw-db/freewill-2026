@@ -157,10 +157,8 @@ function renderCalendar() {
   if (!MONTHS.length) return;
   const { label, offset, days, rows, key } = MONTHS[monthIndex];
   const card = el("section", "month");
-  const showWeeks = new Set(days.filter((d) => d.items.length).map((d) => Math.floor((offset + d.day - 1) / 7)));
-  // 한 달이 한 화면에 들어오도록 포스터 높이를 계산할 때 씁니다.
-  card.style.setProperty("--tall", showWeeks.size);
-  card.style.setProperty("--short", rows - showWeeks.size);
+  // 한 달이 한 화면에 들어오도록 한 주의 높이를 계산할 때 씁니다.
+  card.style.setProperty("--weeks", rows);
   card.style.setProperty("--shows", days.reduce((sum, d) => sum + d.items.length, 0));
   const grid = el("div", "days");
   const list = el("ul", "shows");
@@ -387,16 +385,11 @@ function loadPoster(show) {
   });
 }
 
-const CAL = { cellW: 138, tall: 172, short: 56, head: 60, line: 64, foot: 6 };
-// 공연이 있는 주만 포스터가 들어가도록 높게 잡습니다.
+const CAL = { cellW: 138, cellH: 172, head: 60, line: 64, foot: 6 };
 function monthLayout(month) {
-  const weeks = Array(month.rows).fill(CAL.short);
-  month.days.forEach(({ day, items }) => {
-    if (items.length) weeks[Math.floor((month.offset + day - 1) / 7)] = CAL.tall;
-  });
-  const grid = weeks.reduce((sum, h) => sum + h, 0);
+  const grid = month.rows * CAL.cellH;
   const items = month.days.flatMap((d) => d.items);
-  return { ...month, weeks, grid, items, height: CAL.head + grid + 12 + items.length * CAL.line + CAL.foot };
+  return { ...month, grid, items, height: CAL.head + grid + 12 + items.length * CAL.line + CAL.foot };
 }
 
 function drawMonth(ctx, month, posters, x, y, w, h) {
@@ -414,14 +407,14 @@ function drawMonth(ctx, month, posters, x, y, w, h) {
     const index = month.offset + day - 1;
     const column = index % 7;
     const week = Math.floor(index / 7);
-    const top = y + CAL.head + month.weeks.slice(0, week).reduce((sum, value) => sum + value, 0);
+    const top = y + CAL.head + week * CAL.cellH;
     if (!items.length) {
       ctx.fillStyle = "#000";
       ctx.font = `400 24px ${FONT}`;
-      centerText(String(day), column, top + month.weeks[week] / 2 + 10);
+      centerText(String(day), column, top + CAL.cellH / 2 + 10);
       continue;
     }
-    const boxX = left + column * CAL.cellW + 3, boxY = top + 3, boxW = CAL.cellW - 6, boxH = CAL.tall - 6;
+    const boxX = left + column * CAL.cellW + 3, boxY = top + 3, boxW = CAL.cellW - 6, boxH = CAL.cellH - 6;
     ctx.fillStyle = SITE.colors.window;
     ctx.fillRect(boxX, boxY, boxW, boxH);
     const poster = posters.get(items[0].id);

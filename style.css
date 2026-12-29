@@ -83,13 +83,17 @@ section h2 { padding: 6px 4px; }
   display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; padding: 2px;
   background: #fff; box-shadow: var(--sunken); text-align: center; line-height: 24px;
 }
+/* 공연이 없는 주도 같은 높이로 둡니다 */
+.days > :not(.weekday) {
+  display: grid; place-items: center;
+  height: clamp(40px, calc((100dvh - 258px - var(--shows) * 32px) / var(--weeks)), 80px);
+}
 .days .weekday { background: #808080; color: #fff; margin-bottom: 1px; }
 .day {
-  position: relative; display: block; width: 100%; min-height: 0; padding: 0; overflow: hidden;
-  height: clamp(40px, calc((100dvh - 252px - var(--shows) * 32px - var(--short) * 25px) / var(--tall)), 80px);
+  position: relative; width: 100%; min-height: 0; padding: 0; overflow: hidden;
   background: var(--window);
 }
-.day img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.day img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .day svg { position: absolute; inset: 0; width: 27px; height: 27px; margin: auto; color: var(--title); }
 .day b { position: absolute; top: 0; left: 0; padding: 0 3px; line-height: 16px; background: var(--title); color: #fff; }
 .shows { list-style: none; margin: 6px 0 0; padding: 2px; background: #fff; box-shadow: var(--sunken); }
