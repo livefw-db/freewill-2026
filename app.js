@@ -473,6 +473,7 @@ function saveChecks() {
 const FONT = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const { background: BG, main: MAIN, point: POINT, ink: INK } = SITE.colors;
 const SUB = "#6a7384", LINE = "#e9ecf1", TRACK = "#e6ebf4";
+const BAND = `${SITE.footer} @${SITE.instagram}`;
 const FAN_PAGE = `Fan page @${SITE.contact}`;
 const FRAME = { width: 1080, side: 40, top: 150, bottom: 88, gap: 20, pad: 32 };
 const CARD_W = FRAME.width - FRAME.side * 2;
@@ -585,7 +586,7 @@ function newImage(contentHeight, heading, status) {
   const statusWidth = drawText(ctx, status, W - side - 8, 100, { size: 30, weight: 600, color: MAIN, align: "right" });
   drawText(ctx, heading, side + 8, 102, { size: 52, weight: 700, min: 34, width: W - side * 2 - 16 - statusWidth - 28 });
   const footY = canvas.height - 36;
-  drawText(ctx, SITE.footer, side + 8, footY, { size: 26, color: SUB, width: 700 });
+  drawText(ctx, BAND, side + 8, footY, { size: 26, color: SUB, width: 700 });
   drawText(ctx, FAN_PAGE, W - side - 8, footY, { size: 24, color: SUB, align: "right" });
   return { canvas, ctx };
 }
@@ -636,7 +637,7 @@ async function drawImage(items) {
   const ROW = 74, GROUP = 56;
   const [posters] = await Promise.all([
     loadPosters(items),
-    loadFonts(heading + SITE.footer + FAN_PAGE + "0123456789.@개중일월화수목금토…" + items.map((s) => s.title + s.venue + s.group).join("")),
+    loadFonts(heading + BAND + FAN_PAGE + "0123456789.@개중일월화수목금토…" + items.map((s) => s.title + s.venue + s.group).join("")),
   ]);
   const sections = groups(items);
   const height = 32 + sections.reduce((sum, [group, list]) => sum + (group ? GROUP : 0) + list.length * ROW, 0);
@@ -662,7 +663,7 @@ async function drawCalendarImage() {
   const label = `${month.key.slice(0, 4)}년 ${month.label}`;
   const [posters] = await Promise.all([
     loadPosters(items),
-    loadFonts(SITE.title + SITE.footer + label + FAN_PAGE + "0123456789.@공연개월일화수목금토…" + items.map((s) => s.title + s.venue).join("")),
+    loadFonts(SITE.title + BAND + label + FAN_PAGE + "0123456789.@공연개월일화수목금토…" + items.map((s) => s.title + s.venue).join("")),
   ]);
   const { side, top, gap, pad } = FRAME;
   const CELL_H = 166, HEAD = 156, LINE_H = 66;
@@ -705,7 +706,7 @@ function imageHeading() {
 
 async function drawSummaryImage(summary, heading, status) {
   const { columns = [], bars = [], facts, progress } = summary;
-  await loadFonts(heading + SITE.footer + status + summary.title + summary.big + summary.text +
+  await loadFonts(heading + BAND + status + summary.title + summary.big + summary.text +
     FAN_PAGE + "0123456789…" + [facts, columns, bars].flat(4).join(""));
   const { side, top, gap, pad } = FRAME;
   const left = side + pad + 4, inner = CARD_W - pad * 2 - 8, labelW = 290;
@@ -779,7 +780,7 @@ async function drawStory(summary, best) {
   const heading = imageHeading();
   const [poster] = await Promise.all([
     best ? loadPoster(best, "img") : null,
-    loadFonts(heading + SITE.footer + summary.big + summary.text + BEST_TITLE + FAN_PAGE + "0123456789.@일월화수목금토…" +
+    loadFonts(heading + BAND + summary.big + summary.text + BEST_TITLE + FAN_PAGE + "0123456789.@일월화수목금토…" +
       summary.facts.flat().join("") + (best ? best.title + best.venue : "")),
   ]);
   const canvas = document.createElement("canvas");
@@ -791,7 +792,7 @@ async function drawStory(summary, best) {
   const { side, gap } = FRAME, top = 250, bottom = 1670;
   const left = side + 44, inner = CARD_W - 88, middle = canvas.width / 2;
   drawText(ctx, heading, side + 8, 208, { size: 60, weight: 700, min: 34, width: CARD_W - 16 });
-  drawText(ctx, SITE.footer, side + 8, bottom + 58, { size: 28, color: SUB, width: 700 });
+  drawText(ctx, BAND, side + 8, bottom + 58, { size: 28, color: SUB, width: 700 });
   drawText(ctx, FAN_PAGE, canvas.width - side - 8, bottom + 58, { size: 26, color: SUB, align: "right" });
 
   // 다녀온 횟수
@@ -930,7 +931,8 @@ $("name").addEventListener("input", () => store.set(NAME, $("name").value));
 document.title = SITE.title;
 $("title").textContent = SITE.title;
 $("footer").textContent = SITE.footer;
-$("footer").href = `https://www.instagram.com/${SITE.instagram}/`;
+$("insta").textContent = `@${SITE.instagram}`;
+$("insta").href = `https://www.instagram.com/${SITE.instagram}/`;
 $("contact").textContent = `@${SITE.contact}`;
 $("contact").href = `https://www.instagram.com/${SITE.contact}/`;
 $("name").value = store.get(NAME) || "";

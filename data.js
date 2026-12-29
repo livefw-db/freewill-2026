@@ -4,8 +4,8 @@
 
 const SITE = {
   title: "2026 freewill Recap",
-  footer: "밴드 프리윌 @live_freewill",  // 화면과 이미지 맨 아래 문구
-  instagram: "live_freewill",            // 맨 아래 문구를 누르면 열리는 인스타그램
+  footer: "밴드 프리윌",                 // 화면과 이미지 맨 아래 문구
+  instagram: "live_freewill",            // 맨 아래 문구 옆에 나오는 밴드 인스타그램
   contact: "fw.db",                      // Fan page 옆에 나오는 문의용 인스타그램
   colors: {
     background: "#f1f3f6",  // 바탕
