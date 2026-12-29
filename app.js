@@ -239,7 +239,7 @@ function reportSummary() {
   if (items.length > 1) facts.push(showFact("마지막 공연", items.at(-1)));
   return {
     title: "내 결산", big: `${items.length}번`,
-    text: `올해 공연 ${shows.length}번 중 ${percent}%를 다녀왔어요`,
+    text: `올해 공연 ${shows.length}번 중 ${items.length}번, ${percent}%를 다녀왔어요`,
     progress: items.length, facts,
   };
 }
