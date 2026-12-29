@@ -63,27 +63,13 @@ function eachDot(draw) {
   STAR.forEach((row, y) => [...row].forEach((dot, x) => { if (dot === "X") draw(x, y); }));
 }
 
-function checkMark() {
+function starMark() {
   let path = "";
   eachDot((x, y) => { path += `M${x} ${y}h1v1h-1z`; });
   const mark = el("span", "mark");
   mark.setAttribute("aria-hidden", "true");
   mark.innerHTML = `<svg viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="currentColor" d="${path}"/></svg>`;
   return mark;
-}
-
-// 목록과 캘린더의 체크 칸이 같은 기록을 함께 씁니다.
-const checks = [];
-function bindCheck(input, items) {
-  input.type = "checkbox";
-  checks.push([input, items]);
-  input.addEventListener("change", () => {
-    for (const show of items) input.checked ? seen.add(show.id) : seen.delete(show.id);
-    saveChecks();
-  });
-}
-function syncChecks() {
-  for (const [input, items] of checks) input.checked = items.every((show) => seen.has(show.id));
 }
 
 const WEEKDAYS = [..."일월화수목금토"];
@@ -99,48 +85,126 @@ function months() {
       const date = `${key}-${pad(i + 1)}`;
       return { day: i + 1, items: shows.filter((show) => show.date === date) };
     });
-    return { label: `${month}월`, offset, days, rows: Math.ceil((offset + count) / 7) };
+    return { key, label: `${month}월`, offset, days, rows: Math.ceil((offset + count) / 7) };
   });
 }
 
-function renderCalendar() {
-  for (const { label, offset, days } of months()) {
-    const card = el("section", "month");
-    card.style.margin = 0;
-    const grid = el("div", "days");
-    for (const weekday of WEEKDAYS) grid.append(el("span", "weekday", weekday));
-    for (const { day, items } of days) {
-      let cell;
-      if (items.length) {
-        const text = items.map((show) => [show.title, venueText(show)].filter(Boolean).join(" ")).join(", ");
-        cell = el("label", "day", String(day));
-        cell.title = text;
-        const input = el("input");
-        input.setAttribute("aria-label", `${label} ${day}일 ${text}`);
-        bindCheck(input, items);
-        input.addEventListener("change", () => {
-          $("picked").hidden = false;
-          $("picked").textContent = `${dateParts(items[0].date).main} ${text}`;
-        });
-        cell.append(checkMark(), input);
-      } else {
-        cell = el("span", "", String(day));
-      }
-      if (day === 1) cell.style.gridColumnStart = offset + 1;
-      grid.append(cell);
-    }
-    card.append(el("h2", "", label), grid);
-    $("calendar").append(card);
+function openDetail(show) {
+  const d = dateParts(show.date);
+  $("detail-title").textContent = show.title;
+  $("detail-info").textContent = `${show.date.slice(0, 4)}.${d.main} (${d.sub}) ${venueText(show)}`;
+  $("detail-poster").hidden = !show.poster;
+  if (show.poster) {
+    $("detail-poster").src = `img/${show.poster}`;
+    $("detail-poster").alt = `${show.title} 포스터`;
   }
+  $("detail-link").hidden = !show.insta;
+  if (show.insta) $("detail-link").href = show.insta;
+  $("detail").showModal();
+}
+
+function showInfo(show) {
+  const info = el("span", "info");
+  info.append(el("b", "", show.title), el("span", "", venueText(show)));
+  return info;
+}
+function showDate(show) {
+  const d = dateParts(show.date);
+  const date = el("span", "date");
+  date.append(el("b", "", d.main), d.sub);
+  return date;
+}
+
+// 캘린더는 체크와 상관없이 어떤 공연이 있었는지 한 달씩 보여줍니다.
+const MONTHS = months();
+// 이번 달까지 중에서 가장 최근 달을 먼저 엽니다.
+const now = new Date();
+const thisMonth = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+let monthIndex = Math.max(0, MONTHS.findLastIndex((month) => month.key <= thisMonth));
+
+function monthButton(text, label, step) {
+  const button = el("button", "", text);
+  button.type = "button";
+  button.setAttribute("aria-label", label);
+  button.disabled = !MONTHS[monthIndex + step];
+  button.addEventListener("click", () => {
+    monthIndex += step;
+    renderCalendar();
+    fitRows();
+    const next = $("calendar").querySelectorAll(".pager button")[step < 0 ? 0 : 1];
+    (next.disabled ? $("calendar").querySelector(".pager button:enabled") : next)?.focus({ preventScroll: true });
+  });
+  return button;
+}
+
+function renderCalendar() {
+  $("calendar").replaceChildren();
+  if (!MONTHS.length) return;
+  const { label, offset, days, rows, key } = MONTHS[monthIndex];
+  const card = el("section", "month");
+  const showWeeks = new Set(days.filter((d) => d.items.length).map((d) => Math.floor((offset + d.day - 1) / 7)));
+  // 한 달이 한 화면에 들어오도록 포스터 높이를 계산할 때 씁니다.
+  card.style.setProperty("--tall", showWeeks.size);
+  card.style.setProperty("--short", rows - showWeeks.size);
+  card.style.setProperty("--shows", days.reduce((sum, d) => sum + d.items.length, 0));
+  const grid = el("div", "days");
+  const list = el("ul", "shows");
+  for (const weekday of WEEKDAYS) grid.append(el("span", "", weekday));
+  for (const { day, items } of days) {
+    let cell = el("span", "", String(day));
+    if (items.length) {
+      const [show] = items;
+      cell = el("button", "day");
+      cell.type = "button";
+      cell.setAttribute("aria-label", `${label} ${day}일 ${show.title}`);
+      if (show.poster) {
+        const poster = el("img");
+        poster.loading = "lazy";
+        poster.alt = "";
+        poster.src = `img/s/${show.poster}`;
+        cell.append(poster);
+      } else {
+        cell.append(starMark());
+      }
+      cell.append(el("b", "", String(day)));
+      cell.addEventListener("click", () => openDetail(show));
+    }
+    if (day === 1) cell.style.gridColumnStart = offset + 1;
+    grid.append(cell);
+    for (const show of items) {
+      const row = el("li");
+      const open = el("button");
+      open.type = "button";
+      open.append(showDate(show), showInfo(show));
+      open.addEventListener("click", () => openDetail(show));
+      row.append(open);
+      if (show.insta) {
+        const link = el("a", "", "공지");
+        link.href = show.insta;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.setAttribute("aria-label", `${show.title} 인스타 공지`);
+        row.append(link);
+      }
+      list.append(row);
+    }
+  }
+  const pager = el("div", "pager");
+  const title = el("h2", "", `${key.slice(0, 4)}년 ${label}`);
+  title.setAttribute("aria-live", "polite");
+  pager.append(monthButton("◀", "이전 달", -1), title, monthButton("▶", "다음 달", 1));
+  card.append(pager, grid, list);
+  $("calendar").append(card);
 }
 
 let view = store.get(VIEW) === "calendar" ? "calendar" : "list";
 function showView() {
   $("list").hidden = view !== "list";
   $("calendar").hidden = view !== "calendar";
-  $("picked").hidden = true;
+  $("reset").hidden = $("scope").hidden = document.querySelector(".name").hidden = view === "calendar";
   document.querySelectorAll("[data-view]").forEach((button) =>
     button.setAttribute("aria-pressed", String(button.dataset.view === view)));
+  updateCount();
   fitRows();
 }
 
@@ -149,15 +213,15 @@ function renderList() {
     const section = el("section");
     const tickets = el("div", "tickets");
     for (const show of items) {
-      const d = dateParts(show.date);
       const ticket = el("label", "ticket");
       const input = el("input");
-      bindCheck(input, [show]);
-      const date = el("span", "date");
-      date.append(el("b", "", d.main), d.sub);
-      const info = el("span", "info");
-      info.append(el("b", "", show.title), el("span", "", venueText(show)));
-      ticket.append(input, checkMark(), date, info);
+      input.type = "checkbox";
+      input.checked = seen.has(show.id);
+      input.addEventListener("change", () => {
+        input.checked ? seen.add(show.id) : seen.delete(show.id);
+        saveChecks();
+      });
+      ticket.append(input, starMark(), showDate(show), showInfo(show));
       tickets.append(ticket);
     }
     if (name) section.append(el("h2", "", name));
@@ -180,13 +244,14 @@ function fitRows() {
 
 function updateCount() {
   const count = seenShows().length;
-  $("count").textContent = `${shows.length}개 중 ${count}개`;
-  $("make").disabled = $("reset").disabled = count === 0;
+  const calendar = view === "calendar";
+  $("count").textContent = calendar ? `공연 ${shows.length}개` : `${shows.length}개 중 ${count}개`;
+  $("reset").disabled = count === 0;
+  $("make").disabled = !calendar && count === 0;
 }
 
 function saveChecks() {
   store.set(CHECKS, JSON.stringify([...seen]));
-  syncChecks();
   updateCount();
 }
 
@@ -265,51 +330,139 @@ function drawTicket(ctx, show, x, y, w, h) {
   ctx.fillText(venue, venueX, baseline);
 }
 
-// 달력은 두 줄로 놓고, 나란한 두 달의 높이를 맞춥니다.
-const CAL = { gap: 16, cellW: 66, cellH: 50, head: 92, foot: 16 };
-function calendarRows() {
-  const all = months(), rows = [];
-  for (let i = 0; i < all.length; i += 2) {
-    const pair = all.slice(i, i + 2);
-    rows.push({ pair, height: CAL.head + Math.max(...pair.map((m) => m.rows)) * CAL.cellH + CAL.foot });
-  }
-  return rows;
+function loadPoster(show) {
+  return new Promise((resolve) => {
+    // 파일을 더블클릭해 연 화면에서는 브라우저가 그림 저장을 막아서 포스터를 뺍니다.
+    if (!show.poster || location.protocol === "file:") return resolve(null);
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = `img/s/${show.poster}`;
+  });
 }
 
-function drawMonth(ctx, month, items, x, y, w, h) {
-  ctx.fillStyle = "rgba(24,54,168,.82)";
+const CAL = { width: 1080, pad: 40, cellW: 138, tall: 172, short: 56, head: 72, line: 64, foot: 14 };
+// 공연이 있는 주만 포스터가 들어가도록 높게 잡습니다.
+function monthLayout(month) {
+  const weeks = Array(month.rows).fill(CAL.short);
+  month.days.forEach(({ day, items }) => {
+    if (items.length) weeks[Math.floor((month.offset + day - 1) / 7)] = CAL.tall;
+  });
+  const grid = weeks.reduce((sum, h) => sum + h, 0);
+  const items = month.days.flatMap((d) => d.items);
+  return { ...month, weeks, grid, items, height: CAL.head + grid + 12 + items.length * CAL.line + CAL.foot };
+}
+
+function drawMonth(ctx, month, posters, x, y, w, h) {
+  ctx.fillStyle = "rgba(24,54,168,.86)";
   dotBox(ctx, x, y, w, h, 4);
   const left = x + Math.round((w - CAL.cellW * 7) / 2);
   const centerText = (text, column, baseline) => ctx.fillText(
     text, Math.round(left + column * CAL.cellW + (CAL.cellW - ctx.measureText(text).width) / 2), baseline);
-  ctx.fillStyle = "#fff";
-  ctx.font = `700 24px ${FONT}`;
-  ctx.fillText(month.label, left + 16, y + 40);
   ctx.font = `400 24px ${FONT}`;
   ctx.fillStyle = "rgba(255,255,255,.8)";
-  WEEKDAYS.forEach((weekday, i) => centerText(weekday, i, y + 78));
-  for (const { day, items: dayShows } of month.days) {
+  WEEKDAYS.forEach((weekday, i) => centerText(weekday, i, y + 46));
+
+  for (const { day, items } of month.days) {
     const index = month.offset + day - 1;
     const column = index % 7;
-    const top = y + CAL.head + Math.floor(index / 7) * CAL.cellH;
-    const visible = dayShows.filter((show) => items.includes(show));
-    const boxX = left + column * CAL.cellW + 11;
-    if (visible.length && visible.every((show) => seen.has(show.id))) {
-      ctx.fillStyle = SITE.colors.ink;
-      ctx.fillRect(boxX, top + 3, 44, 44);
-      ctx.fillStyle = SITE.colors.check;
-      eachDot((dx, dy) => ctx.fillRect(boxX + 4 + dx * 4, top + 7 + dy * 4, 4, 4));
+    const week = Math.floor(index / 7);
+    const top = y + CAL.head + month.weeks.slice(0, week).reduce((sum, value) => sum + value, 0);
+    if (!items.length) {
+      ctx.fillStyle = "rgba(255,255,255,.8)";
+      ctx.font = `400 24px ${FONT}`;
+      centerText(String(day), column, top + month.weeks[week] / 2 + 10);
       continue;
     }
-    if (visible.length) {
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(boxX + 2, top + 5, 40, 40);
+    const boxX = left + column * CAL.cellW + 3, boxY = top + 3, boxW = CAL.cellW - 6, boxH = CAL.tall - 6;
+    ctx.fillStyle = SITE.colors.ink;
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    const poster = posters.get(items[0].id);
+    if (poster) {
+      const scale = Math.max(boxW / poster.width, boxH / poster.height);
+      const sw = boxW / scale, sh = boxH / scale;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(poster, (poster.width - sw) / 2, (poster.height - sh) / 2, sw, sh, boxX, boxY, boxW, boxH);
+    } else {
+      ctx.fillStyle = SITE.colors.check;
+      eachDot((dx, dy) => ctx.fillRect(boxX + 30 + dx * 8, boxY + 47 + dy * 8, 8, 8));
     }
-    ctx.fillStyle = visible.length ? "#fff" : "rgba(255,255,255,.8)";
-    ctx.font = `${visible.length ? 700 : 400} 24px ${FONT}`;
-    centerText(String(day), column, top + 34);
+    ctx.font = `700 36px ${FONT}`;
+    ctx.fillStyle = SITE.colors.ink;
+    ctx.fillRect(boxX, boxY, Math.ceil(ctx.measureText(String(day)).width) + 12, 40);
+    ctx.fillStyle = SITE.colors.check;
+    ctx.fillText(String(day), boxX + 6, boxY + 33);
   }
+
+  let lineY = y + CAL.head + month.grid + 12;
+  for (const show of month.items) {
+    ctx.fillStyle = "rgba(255,255,255,.25)";
+    ctx.fillRect(left, lineY, CAL.cellW * 7, 2);
+    const venue = venueText(show);
+    const textX = left + 176, room = CAL.cellW * 7 - 184;
+    // 길면 도트가 깨지지 않는 한 단계 작은 크기로 씁니다.
+    let size = 48, venueWidth, titleWidth;
+    do {
+      size -= 12;
+      ctx.font = `400 ${size}px ${FONT}`;
+      venueWidth = Math.ceil(ctx.measureText(venue).width) + 16;
+      ctx.font = `700 ${size}px ${FONT}`;
+      titleWidth = ctx.measureText(show.title).width;
+    } while (titleWidth + venueWidth > room && size > 24);
+    const title = fitText(ctx, show.title, room - venueWidth);
+    const baseline = lineY + (size === 36 ? 46 : 42);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(title, textX, baseline);
+    const venueX = Math.round(textX + ctx.measureText(title).width + 16);
+    ctx.font = `400 ${size}px ${FONT}`;
+    ctx.fillText(venue, venueX, baseline);
+    ctx.fillStyle = SITE.colors.check;
+    ctx.font = `700 36px ${FONT}`;
+    ctx.fillText(dateParts(show.date).main, left + 8, lineY + 46);
+    ctx.font = `400 24px ${FONT}`;
+    ctx.fillText(dateParts(show.date).sub, left + 132, lineY + 44);
+    lineY += CAL.line;
+  }
+}
+
+function toBlob(canvas) {
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/png"));
+}
+
+async function drawCalendarImage() {
+  const month = monthLayout(MONTHS[monthIndex]);
+  const label = `${month.key.slice(0, 4)}년 ${month.label}`;
+  const allText = SITE.title + SITE.footer + label + "0123456789.@월일화수목금토…" + month.items.map((s) => s.title + s.venue).join("");
+  const [loaded] = await Promise.all([
+    Promise.all(month.items.map(async (show) => [show.id, await loadPoster(show)])),
+    Promise.allSettled([
+      document.fonts.load(`400 24px ${FONT}`, allText),
+      document.fonts.load(`700 24px ${FONT}`, allText),
+    ]),
+  ]);
+  const { width: W, pad: PAD } = CAL;
+  const top = 160;
+  const height = top + month.height + 68;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  const DOT = 6, sceneRows = Math.ceil(height / DOT);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(drawScene(W / DOT, sceneRows, SITE.colors), 0, 0, W, sceneRows * DOT);
+
+  ctx.fillStyle = SITE.colors.ink;
+  ctx.font = `400 24px ${FONT}`;
+  ctx.fillText(fitText(ctx, SITE.title, W - PAD * 2), PAD, 54);
+  ctx.font = `700 72px ${FONT}`;
+  ctx.fillText(label, PAD, 134);
+  drawMonth(ctx, month, new Map(loaded), PAD, top, W - PAD * 2, month.height);
+
+  ctx.fillStyle = "#fff";
+  ctx.font = `400 24px ${FONT}`;
+  ctx.fillText(fitText(ctx, SITE.footer, W - PAD * 2), PAD, height - 26);
+  return toBlob(canvas);
 }
 
 async function drawImage(items) {
@@ -327,9 +480,8 @@ async function drawImage(items) {
   const sections = groups(items);
   const top = 130;
   const bottom = SITE.footer ? 64 : 32;
-  const calendar = view === "calendar" ? calendarRows() : null;
-  const height = top + bottom + (calendar ? calendar.reduce((sum, row) => sum + row.height + CAL.gap, 0) : sections.reduce(
-    (sum, [group, list]) => sum + (group ? 44 : 0) + list.length * (ROW + GAP) + 12, 0));
+  const height = top + bottom + sections.reduce(
+    (sum, [group, list]) => sum + (group ? 44 : 0) + list.length * (ROW + GAP) + 12, 0);
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -352,12 +504,7 @@ async function drawImage(items) {
   ctx.fillText(fitText(ctx, heading, headingWidth), PAD, 84);
 
   let y = top;
-  for (const { pair, height: rowHeight } of calendar ?? []) {
-    const cardW = (W - PAD * 2 - CAL.gap) / 2;
-    pair.forEach((month, i) => drawMonth(ctx, month, items, PAD + i * (cardW + CAL.gap), y, cardW, rowHeight));
-    y += rowHeight + CAL.gap;
-  }
-  for (const [group, list] of calendar ? [] : sections) {
+  for (const [group, list] of sections) {
     if (group) {
       ctx.fillStyle = "#fff";
       ctx.font = `700 24px ${FONT}`;
@@ -375,23 +522,24 @@ async function drawImage(items) {
     ctx.font = `400 24px ${FONT}`;
     ctx.fillText(fitText(ctx, SITE.footer, W - PAD * 2), PAD, height - 30);
   }
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/png"));
+  return toBlob(canvas);
 }
 
-const imageFile = () => new File([blob], "my-concerts.png", { type: "image/png" });
+const imageName = () => (view === "calendar" ? `freewill-${MONTHS[monthIndex].key}.png` : "my-concerts.png");
+const imageFile = () => new File([blob], imageName(), { type: "image/png" });
 
 async function refreshImage() {
   const id = ++renderId;
   const scope = document.querySelector("[name=scope]:checked").value;
   $("message").textContent = "";
   try {
-    const result = await drawImage(scope === "all" ? shows : seenShows());
+    const result = await (view === "calendar" ? drawCalendarImage() : drawImage(scope === "all" ? shows : seenShows()));
     if (id !== renderId) return;
     blob = result;
     if (imageUrl) URL.revokeObjectURL(imageUrl);
     imageUrl = URL.createObjectURL(blob);
     $("preview").src = $("save").href = imageUrl;
+    $("save").download = imageName();
     $("share").hidden = !navigator.canShare?.({ files: [imageFile()] });
   } catch (error) {
     console.error(error);
@@ -406,6 +554,7 @@ $("make").addEventListener("click", async () => {
   $("dialog").showModal();
 });
 document.querySelectorAll("[name=scope]").forEach((r) => r.addEventListener("change", refreshImage));
+$("detail-close").addEventListener("click", () => $("detail").close());
 $("close").addEventListener("click", () => $("dialog").close());
 $("share").addEventListener("click", async () => {
   try {
@@ -417,7 +566,7 @@ $("share").addEventListener("click", async () => {
 $("reset").addEventListener("click", () => {
   if (!confirm("체크한 공연을 모두 해제할까요?")) return;
   seen.clear();
-  $("picked").hidden = true;
+  document.querySelectorAll(".ticket input").forEach((input) => { input.checked = false; });
   saveChecks();
 });
 $("name").addEventListener("input", () => store.set(NAME, $("name").value));
@@ -433,8 +582,6 @@ css.setProperty("--check", SITE.colors.check);
 css.setProperty("--sky", SITE.colors.sky);
 renderList();
 renderCalendar();
-syncChecks();
-updateCount();
 showView();
 document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => {
   view = button.dataset.view;

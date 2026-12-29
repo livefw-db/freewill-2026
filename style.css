@@ -68,19 +68,34 @@ section h2 { font-size: 12px; margin-bottom: 6px; }
 .ticket:has(:focus-visible), button:focus-visible, .button:focus-visible { outline: 2px dashed currentColor; outline-offset: -6px; }
 .name input:focus-visible { outline: 3px solid var(--check); outline-offset: 0; }
 
-#calendar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-.month { padding: 8px 4px; background: rgb(24 54 168 / .82); clip-path: var(--corner); }
-.month h2 { padding-left: 6px; font-size: 12px; }
-.days { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 4px; text-align: center; line-height: 26px; }
+#calendar { display: grid; gap: 8px; margin-top: 8px; }
+.month { margin: 0; padding: 10px 8px; background: rgb(24 54 168 / .82); clip-path: var(--corner); }
+.pager { display: flex; align-items: center; justify-content: space-between; }
+.pager h2 { font-size: 24px; }
+.pager button { min-width: 44px; min-height: 36px; justify-content: center; padding: 0; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: 6px 0; text-align: center; line-height: 24px; }
 .days > span { color: rgb(255 255 255 / .8); }
-.days .weekday { line-height: 20px; }
-.day { position: relative; display: grid; place-items: center; height: 26px; cursor: pointer; font-weight: 700; }
-.day::before { content: ""; position: absolute; inset: 2px 1px; border: 2px solid #fff; }
-.day input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.day .mark { position: absolute; inset: 2px 1px; width: auto; height: auto; margin: 0; border: 0; display: none; place-items: center; background: var(--ink); }
-.day .mark svg { color: var(--check); visibility: visible; }
-.day:has(:checked) .mark { display: grid; }
-.day:has(:focus-visible) { outline: 2px dashed var(--check); outline-offset: 0; }
+.day {
+  position: relative; display: block; width: 100%; min-height: 0; padding: 0;
+  height: clamp(40px, calc((100dvh - 300px - var(--shows) * 34px - var(--short) * 26px) / var(--tall)), 80px);
+  background: var(--ink); clip-path: none; overflow: hidden;
+}
+.day img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.day .mark { position: absolute; inset: 0; width: 27px; height: 27px; margin: auto; border: 0; }
+.day .mark svg { width: 27px; height: 27px; visibility: visible; color: var(--check); }
+.day b { position: absolute; top: 0; left: 0; padding: 0 3px; line-height: 16px; background: var(--ink); color: var(--check); }
+.day:focus-visible { outline: 3px solid var(--check); outline-offset: 0; }
+.shows { list-style: none; margin: 0; padding: 0; }
+.shows li { display: flex; align-items: center; border-top: 2px solid rgb(255 255 255 / .25); }
+.shows button {
+  min-height: 32px;   flex: 1; min-width: 0; display: grid; grid-template-columns: 58px minmax(0, 1fr); padding: 0 0 0 4px;
+  background: none; color: #fff; clip-path: none; text-align: left; font-weight: 400;
+}
+.shows a { flex: none; padding: 7px 6px; color: var(--check); }
+.shows a:focus-visible { outline: 2px dashed currentColor; outline-offset: -4px; }
+#detail-poster { display: block; max-width: 100%; max-height: 56dvh; margin: 0 auto 14px; }
+#detail h2 { font-size: 18px; }
+#detail p { margin: 6px 0 14px; }
 
 .bar {
   position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
@@ -92,7 +107,6 @@ section h2 { font-size: 12px; margin-bottom: 6px; }
   background: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 0 0 / 8px 8px;
 }
 .bar p { margin: 0 auto 0 0; white-space: nowrap; }
-.bar #picked { flex: 0 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--check); }
 button, .button {
   display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 0; cursor: pointer;
   background: var(--check); color: var(--ink); clip-path: var(--corner);

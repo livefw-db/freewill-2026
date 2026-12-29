@@ -7,7 +7,7 @@
 <title>2026 Freewill 연말결산</title>
 <meta name="description" content="다녀온 프리윌 공연을 체크하고 이미지로 공유하는 비공식 팬사이트">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <div class="scene" id="scene" aria-hidden="true"></div>
@@ -29,7 +29,6 @@
 <footer id="footer"></footer>
 
 <div class="bar">
-  <p id="picked" aria-live="polite" hidden></p>
   <p aria-live="polite"><strong id="count"></strong></p>
   <button id="reset" class="quiet" type="button">모두 해제</button>
   <button id="make" type="button">이미지 만들기</button>
@@ -37,7 +36,7 @@
 
 <dialog id="dialog" aria-labelledby="dialog-title">
   <h2 id="dialog-title">내 체크리스트 이미지</h2>
-  <fieldset>
+  <fieldset id="scope">
     <legend>이미지에 담을 공연</legend>
     <label><input type="radio" name="scope" value="all" checked> 전체 목록</label>
     <label><input type="radio" name="scope" value="seen"> 다녀온 공연만</label>
@@ -52,8 +51,18 @@
   </div>
 </dialog>
 
-<script src="data.js?v=8"></script>
-<script src="scene.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<dialog id="detail" aria-labelledby="detail-title">
+  <img id="detail-poster" alt="">
+  <h2 id="detail-title"></h2>
+  <p id="detail-info"></p>
+  <div class="actions">
+    <button id="detail-close" class="quiet" type="button">닫기</button>
+    <a id="detail-link" class="button" target="_blank" rel="noopener">인스타 공지 보기</a>
+  </div>
+</dialog>
+
+<script src="data.js?v=9"></script>
+<script src="scene.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
