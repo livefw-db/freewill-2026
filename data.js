@@ -46,13 +46,15 @@ const SHOWS = [
   { id: 23, date: "2026-12-31", title: "NEW YEAR'S DAY", venue: "클럽 프리버드", group: "", poster: "2026-12-31.jpg", insta: "https://www.instagram.com/p/Dg5RyAHCwP6/" },
 ];
 
-// 공연장 인스타그램 아이디. 왼쪽 이름은 위의 venue와 똑같이 적습니다 (없는 공연장은 링크 없이 나옵니다)
+// 공연장 정보. 왼쪽 이름은 위의 venue와 똑같이 적습니다. 모르는 항목은 빼도 됩니다
+// area : 지역, map : 카카오맵 장소 번호, insta : 인스타그램 아이디
 const VENUES = {
-  "클럽 프리버드": "clubfreebird",
-  "클럽 FF": "hongdaeff",
-  "펫사운즈": "petsoundsmusicpub",
-  "듈스튜디오": "dule_studio",
-  "클럽 A.O.R": "clubaor",
-  "합정 HERMIT": "hermit_kr",
-  "언플러그드 라운지": "unplugged.lounge",
+  "클럽 프리버드": { area: "마포구", map: 25969713, insta: "clubfreebird" },
+  "클럽 FF": { area: "마포구", map: 13494735, insta: "hongdaeff" },
+  "펫사운즈": { area: "용산구", map: 24584237, insta: "petsoundsmusicpub" },
+  "듈스튜디오": { area: "마포구", map: 600129017, insta: "dule_studio" },
+  "클럽 A.O.R": { area: "마포구", map: 13719721, insta: "clubaor" },
+  "합정 HERMIT": { area: "마포구", map: 1333049180, insta: "hermit_kr" },
+  "언플러그드 라운지": { area: "마포구", map: 20000829, insta: "unplugged.lounge" },
+  "성동북마루": { area: "성동구" },
 };

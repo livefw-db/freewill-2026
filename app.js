@@ -69,6 +69,19 @@ const NOTE = [
   "XXXX.XXXX",
   ".XX...XX.",
 ];
+// 지역 앞에 붙는 핀
+const PIN = [
+  "...XXX...",
+  "..XXXXX..",
+  ".XXX.XXX.",
+  ".XX...XX.",
+  ".XXX.XXX.",
+  "..XXXXX..",
+  "...XXX...",
+  "...XXX...",
+  "....X....",
+];
+const PIN_COLOR = "#d00000";
 function eachDot(art, draw) {
   art.forEach((row, y) => [...row].forEach((dot, x) => { if (dot === "X") draw(x, y); }));
 }
@@ -80,6 +93,11 @@ function dotIcon(art) {
   icon.setAttribute("aria-hidden", "true");
   icon.innerHTML = `<svg viewBox="0 0 ${art.length} ${art.length}" shape-rendering="crispEdges"><path fill="currentColor" d="${path}"/></svg>`;
   return icon;
+}
+function pinIcon() {
+  const pin = dotIcon(PIN);
+  pin.className = "pin";
+  return pin;
 }
 function checkMark() {
   const mark = dotIcon(CHECK);
@@ -108,6 +126,20 @@ function openDetail(show) {
   const d = dateParts(show.date);
   $("detail-title").textContent = show.title;
   $("detail-info").textContent = `${show.date.slice(0, 4)}.${d.main} (${d.sub}) ${venueText(show)}`;
+  const { area, map } = VENUES[show.venue] ?? {};
+  $("detail-place").replaceChildren();
+  $("detail-place").hidden = !area;
+  if (area) {
+    const place = el(map ? "a" : "span", "place");
+    place.append(pinIcon(), el("span", "", `서울 ${area}`));
+    if (map) {
+      place.append(el("u", "", "지도 보기"));
+      place.href = `https://place.map.kakao.com/${map}`;
+      place.target = "_blank";
+      place.rel = "noopener";
+    }
+    $("detail-place").append(place);
+  }
   $("detail-poster").hidden = !show.poster;
   if (show.poster) {
     $("detail-poster").src = `img/${show.poster}`;
@@ -249,6 +281,7 @@ function reportSummary() {
   };
 }
 
+const AREA_CHART = "지역별 공연 수";
 function bandSummary() {
   const venues = countBy(shows.filter((s) => s.venue), (s) => s.venue);
   const first = +shows[0].date.slice(5, 7), last = +shows.at(-1).date.slice(5, 7);
@@ -261,7 +294,10 @@ function bandSummary() {
       ["월별 공연 수", Array.from({ length: last - first + 1 }, (_, i) => [`${first + i}월`, perMonth.get(`${first + i}월`) || 0])],
       ["요일별 공연 수", WEEKDAYS.map((weekday) => [weekday, perWeekday.get(weekday) || 0])],
     ],
-    venues,
+    bars: [
+      ["공연장별 공연 수", venues],
+      [AREA_CHART, countBy(shows.filter((s) => VENUES[s.venue]?.area), (s) => VENUES[s.venue].area)],
+    ],
     facts: [
       showFact("첫 공연", shows[0]),
       showFact("마지막 공연", shows.at(-1)),
@@ -323,20 +359,23 @@ function renderSummary(target, summary) {
       column.append(count, el("i"), el("span", "", name));
     }));
   }
-  if (summary.venues) {
-    box.append(chartBlock("공연장별 공연 수", "bars", summary.venues, (row, name, count) => {
+  for (const [title, rows] of summary.bars ?? []) {
+    box.append(chartBlock(title, "bars", rows, (row, name, count) => {
       const bar = el("div");
       bar.append(el("i"), count);
       let line = row;
-      if (VENUES[name]) {
+      const insta = VENUES[name]?.insta;
+      if (insta) {
         line = el("a");
-        line.href = `https://www.instagram.com/${VENUES[name]}/`;
+        line.href = `https://www.instagram.com/${insta}/`;
         line.target = "_blank";
         line.rel = "noopener";
         line.setAttribute("aria-label", `${name} 공연 ${count}번, 인스타그램 보기`);
         row.append(line);
       }
-      line.append(el("span", "", name), bar);
+      const text = el("span", "", name);
+      if (title === AREA_CHART) text.prepend(pinIcon());
+      line.append(text, bar);
     }));
   }
   const facts = el("dl", "facts");
@@ -650,9 +689,9 @@ function imageHeading() {
 }
 
 async function drawSummaryImage(summary, heading, status) {
-  const { columns = [], venues, facts, progress } = summary;
+  const { columns = [], bars = [], facts, progress } = summary;
   const allText = heading + SITE.footer + status + summary.title + summary.big + summary.text +
-    "공연장별 공연 수0123456789…" + [facts, columns, venues ?? []].flat(4).join("");
+    "0123456789…" + [facts, columns, bars].flat(4).join("");
   await Promise.allSettled([
     document.fonts.load(`400 24px ${FONT}`, allText),
     document.fonts.load(`700 24px ${FONT}`, allText),
@@ -660,9 +699,9 @@ async function drawSummaryImage(summary, heading, status) {
   const { width: W, side, top, bottom } = FRAME;
   const heroH = progress ? 324 : 228;
   const COLUMNS = 400;
-  const venuesH = venues ? 92 + venues.length * 48 : 0;
+  const barsH = (rows) => 92 + rows.length * 48;
   const FACT = 112;
-  const boxTop = top + 84, boxHeight = 12 + heroH + columns.length * COLUMNS + venuesH + facts.length * FACT;
+  const boxTop = top + 84, boxHeight = 12 + heroH + columns.length * COLUMNS + bars.reduce((sum, [, rows]) => sum + barsH(rows), 0) + facts.length * FACT;
   const { canvas, ctx } = drawWindow(boxTop + boxHeight + bottom, heading, status);
   const left = side + 30, inner = W - side * 2 - 60, labelW = 312;
   const text = (value, x, y, weight, size, color = "#000") => {
@@ -709,19 +748,23 @@ async function drawSummaryImage(summary, heading, status) {
     ctx.fillRect(left, base, inner, 3);
     y += COLUMNS;
   }
-  if (venues) {
+  for (const [title, rows] of bars) {
     rule(y);
-    text("공연장별 공연 수", left, y + 50, 700, 24);
-    const max = venues[0][1];
-    venues.forEach(([name, count], i) => {
+    text(title, left, y + 50, 700, 24);
+    const max = rows[0][1], indent = title === AREA_CHART ? 38 : 0;
+    rows.forEach(([name, count], i) => {
       const rowY = y + 74 + i * 48, size = Math.round((count / max) * (inner - labelW - 60));
       ctx.font = `400 24px ${FONT}`;
-      text(fitText(ctx, name, labelW - 20), left, rowY + 29, 400, 24);
+      text(fitText(ctx, name, labelW - 20 - indent), left + indent, rowY + 29, 400, 24);
+      if (indent) {
+        ctx.fillStyle = PIN_COLOR;
+        eachDot(PIN, (dx, dy) => ctx.fillRect(left + dx * 3, rowY + 6 + dy * 3, 3, 3));
+      }
       ctx.fillStyle = navy;
       ctx.fillRect(left + labelW, rowY + 4, size, 32);
       text(String(count), left + labelW + size + 14, rowY + 29, 400, 24);
     });
-    y += venuesH;
+    y += barsH(rows);
   }
   for (const [label, value, note] of facts) {
     rule(y);
