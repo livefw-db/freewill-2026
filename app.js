@@ -415,7 +415,6 @@ function showView() {
   if (view === "report") renderSummary($("report"), reportSummary());
   document.querySelectorAll("[data-view]").forEach((button) =>
     button.setAttribute("aria-pressed", String(button.dataset.view === view)));
-  $("shape").hidden = view !== "report";
   updateCount();
   fitRows();
 }
@@ -705,14 +704,14 @@ function imageHeading() {
 }
 
 async function drawSummaryImage(summary, heading, status) {
-  const { columns = [], bars = [], facts, progress } = summary;
+  const { columns = [], bars = [], facts } = summary;
   await loadFonts(heading + BAND + status + summary.title + summary.big + summary.text +
     FAN_PAGE + "0123456789…" + [facts, columns, bars].flat(4).join(""));
   const { side, top, gap, pad } = FRAME;
   const left = side + pad + 4, inner = CARD_W - pad * 2 - 8, labelW = 290;
   const FACT = 116, COLUMNS = 370;
   const barsH = (rows) => 104 + rows.length * 50;
-  const heroH = progress ? 390 : 320;
+  const heroH = 320;
   const height = heroH + columns.length * (gap + COLUMNS) +
     bars.reduce((sum, [, rows]) => sum + gap + barsH(rows), 0) + gap + facts.length * FACT + 24;
   const { canvas, ctx } = newImage(height, heading, status);
@@ -723,10 +722,6 @@ async function drawSummaryImage(summary, heading, status) {
   drawText(ctx, summary.title, left, y + 64, { size: 30, weight: 600, color: SUB });
   drawText(ctx, summary.big, left - 4, y + 210, { size: 150, weight: 700, color: MAIN });
   drawText(ctx, summary.text, left, y + 272, { size: 34, width: inner });
-  if (progress) {
-    const step = (inner + 6) / shows.length;
-    shows.forEach((_, i) => box(ctx, left + i * step, y + 312, step - 6, 28, 8, i < progress ? POINT : TRACK));
-  }
   y += heroH + gap;
 
   for (const [title, rows] of columns) {
@@ -849,17 +844,15 @@ async function drawStory(summary, best) {
   return toBlob(canvas);
 }
 
-const isStory = () => view === "report" && document.querySelector("[name=shape]:checked").value === "story";
 const imageName = () => ({
   list: "my-concerts.png",
   calendar: `freewill-${MONTHS[monthIndex].key}.png`,
-  report: isStory() ? "my-story.png" : "my-report.png",
+  report: "my-story.png",
   band: "freewill-report.png",
 })[view];
 function makeImage(scope) {
   if (view === "calendar") return drawCalendarImage();
-  if (isStory()) return drawStory(reportSummary(), bestShow());
-  if (view === "report") return drawSummaryImage(reportSummary(), imageHeading(), `${shows.length}개 중 ${seenShows().length}개`);
+  if (view === "report") return drawStory(reportSummary(), bestShow());
   if (view === "band") return drawSummaryImage(bandSummary(), SITE.title, `공연 ${shows.length}개`);
   return drawImage(scope === "all" ? shows : seenShows());
 }
@@ -876,7 +869,7 @@ async function refreshImage() {
     if (imageUrl) URL.revokeObjectURL(imageUrl);
     imageUrl = URL.createObjectURL(blob);
     $("preview").src = $("save").href = imageUrl;
-    $("preview").classList.toggle("story", isStory());
+    $("preview").classList.toggle("story", view === "report");
     $("save").download = imageName();
     $("share").hidden = !canShareImage();
     $("hint").textContent = saveHint();
@@ -892,7 +885,7 @@ $("make").addEventListener("click", async () => {
   updateCount();
   $("dialog").showModal();
 });
-document.querySelectorAll("[name=scope], [name=shape]").forEach((r) => r.addEventListener("change", refreshImage));
+document.querySelectorAll("[name=scope]").forEach((r) => r.addEventListener("change", refreshImage));
 document.querySelectorAll("[data-close]").forEach((button) =>
   button.addEventListener("click", () => button.closest("dialog").close()));
 // 아이폰은 웹에서 받은 파일이 사진 앱이 아니라 파일 앱에 들어갑니다.
