@@ -3,13 +3,13 @@
 // ─────────────────────────────────────────────
 
 const SITE = {
-  title: "2026 Freewill 연말결산",
+  title: "2026 freewill 연말결산",
   footer: "밴드 프리윌 @live_freewill",  // 화면과 이미지 맨 아래 문구
   colors: {
-    desktop: "#008080",   // 바탕화면
-    window: "#c0c0c0",    // 창
-    title: "#000080",     // 창 제목 줄과 체크한 공연
-    titleEnd: "#1084d0",  // 제목 줄 오른쪽 끝
+    background: "#f1f3f6",  // 바탕
+    main: "#2a66f0",        // 파랑 (버튼, 링크, 그래프)
+    point: "#f26a0a",       // 주황 (다녀온 공연, 그래프 1위)
+    ink: "#1b2130",         // 글자
   },
 };
 

@@ -47,62 +47,30 @@ function el(tag, className, text) {
   return node;
 }
 
-// 도트 그림. 화면과 이미지가 같은 그림을 씁니다.
-const CHECK = [
-  "......X",
-  ".....XX",
-  "X...XXX",
-  "XX.XXX.",
-  "XXXXX..",
-  ".XXX...",
-  "..X....",
-];
-// 포스터가 없는 공연에 넣는 음표
-const NOTE = [
-  "...XXXXXX",
-  "...XXXXXX",
-  "...X....X",
-  "...X....X",
-  "...X....X",
-  ".XXX..XXX",
-  "XXXX.XXXX",
-  "XXXX.XXXX",
-  ".XX...XX.",
-];
-// 지역 앞에 붙는 핀
-const PIN = [
-  "...XXX...",
-  "..XXXXX..",
-  ".XXX.XXX.",
-  ".XX...XX.",
-  ".XXX.XXX.",
-  "..XXXXX..",
-  "...XXX...",
-  "...XXX...",
-  "....X....",
-];
-const PIN_COLOR = "#d00000";
-function eachDot(art, draw) {
-  art.forEach((row, y) => [...row].forEach((dot, x) => { if (dot === "X") draw(x, y); }));
+// 아이콘 그림. 화면과 이미지가 같은 그림을 씁니다.
+const ICONS = {
+  check: "M9.6 18.2 3.9 12.5l2-2 3.7 3.7 8.5-8.5 2 2z",
+  // 포스터가 없는 공연에 넣는 음표
+  note: "M9 18.2a3.2 3.2 0 1 1-2-3V5.2L19 3v12.2a3.2 3.2 0 1 1-2-3V7.6L9 9z",
+  pin: "M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.6a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z",
+  prev: "M14.6 5.4 16 6.8 10.8 12l5.2 5.2-1.4 1.4L8 12z",
+  next: "M9.4 5.4 8 6.8l5.2 5.2L8 17.2l1.4 1.4L16 12z",
+};
+function icon(name, className) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  if (className) svg.setAttribute("class", className);
+  svg.innerHTML = `<path fill="currentColor" fill-rule="evenodd" d="${ICONS[name]}"/>`;
+  return svg;
 }
-
-function dotIcon(art) {
-  let path = "";
-  eachDot(art, (x, y) => { path += `M${x} ${y}h1v1h-1z`; });
-  const icon = el("span");
-  icon.setAttribute("aria-hidden", "true");
-  icon.innerHTML = `<svg viewBox="0 0 ${art.length} ${art.length}" shape-rendering="crispEdges"><path fill="currentColor" d="${path}"/></svg>`;
-  return icon;
-}
-function pinIcon() {
-  const pin = dotIcon(PIN);
-  pin.className = "pin";
-  return pin;
-}
-function checkMark() {
-  const mark = dotIcon(CHECK);
-  mark.className = "mark";
-  return mark;
+function posterImage(show) {
+  if (!show.poster) return icon("note");
+  const image = el("img");
+  image.loading = "lazy";
+  image.alt = "";
+  image.src = `img/s/${show.poster}`;
+  return image;
 }
 
 const WEEKDAYS = [..."일월화수목금토"];
@@ -131,7 +99,7 @@ function openDetail(show) {
   $("detail-place").hidden = !address;
   if (address) {
     const place = el(map ? "a" : "span", "place");
-    place.append(pinIcon(), el("span", "", address));
+    place.append(icon("pin", "pin"), el("span", "", address));
     if (map) {
       place.append(el("u", "", "지도 보기"));
       place.href = `https://place.map.kakao.com/${map}`;
@@ -169,8 +137,9 @@ const now = new Date();
 const thisMonth = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
 let monthIndex = Math.max(0, MONTHS.findLastIndex((month) => month.key <= thisMonth));
 
-function monthButton(text, label, step) {
-  const button = el("button", "", text);
+function monthButton(iconName, label, step) {
+  const button = el("button");
+  button.append(icon(iconName));
   button.type = "button";
   button.setAttribute("aria-label", label);
   button.disabled = !MONTHS[monthIndex + step];
@@ -202,15 +171,7 @@ function renderCalendar() {
       cell = el("button", "day");
       cell.type = "button";
       cell.setAttribute("aria-label", `${label} ${day}일 ${show.title}`);
-      if (show.poster) {
-        const poster = el("img");
-        poster.loading = "lazy";
-        poster.alt = "";
-        poster.src = `img/s/${show.poster}`;
-        cell.append(poster);
-      } else {
-        cell.append(dotIcon(NOTE));
-      }
+      cell.append(posterImage(show));
       cell.append(el("b", "", String(day)));
       cell.addEventListener("click", () => openDetail(show));
     }
@@ -237,8 +198,10 @@ function renderCalendar() {
   const pager = el("div", "pager");
   const title = el("h2", "", `${key.slice(0, 4)}년 ${label}`);
   title.setAttribute("aria-live", "polite");
-  pager.append(monthButton("◀", "이전 달", -1), title, monthButton("▶", "다음 달", 1));
-  card.append(pager, grid, list);
+  pager.append(monthButton("prev", "이전 달", -1), title, monthButton("next", "다음 달", 1));
+  const box = el("div", "card");
+  box.append(pager, grid);
+  card.append(box, list);
   $("calendar").append(card);
 }
 
@@ -312,7 +275,7 @@ function chartBlock(title, className, rows, fill) {
   const list = el("ul", className);
   const max = Math.max(...rows.map(([, count]) => count));
   for (const [name, count] of rows) {
-    const row = el("li");
+    const row = el("li", count === max ? "top" : "");
     row.style.setProperty("--size", count / max);
     fill(row, name, String(count));
     list.append(row);
@@ -376,7 +339,7 @@ function renderSummary(target, summary) {
         row.append(line);
       }
       const text = el("span", "", name);
-      if (title === AREA_CHART) text.prepend(pinIcon());
+      if (title === AREA_CHART) text.prepend(icon("pin", "pin"));
       line.append(text, bar);
     }));
   }
@@ -431,7 +394,10 @@ function renderList() {
         input.checked ? seen.add(show.id) : seen.delete(show.id);
         saveChecks();
       });
-      ticket.append(input, checkMark(), showDate(show), showInfo(show));
+      const thumb = el("span", "thumb"), mark = el("span", "mark");
+      mark.append(icon("check"));
+      thumb.append(posterImage(show), mark);
+      ticket.append(input, thumb, showDate(show), showInfo(show));
       tickets.append(ticket);
     }
     if (name) section.append(el("h2", "", name));
@@ -465,7 +431,16 @@ function saveChecks() {
 }
 
 // ── 이미지 그리기 ──────────────────────────────
-const FONT = "Galmuri11, monospace";
+const FONT = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+const { background: BG, main: MAIN, point: POINT, ink: INK } = SITE.colors;
+const SUB = "#6a7384", LINE = "#e9ecf1", TRACK = "#e6ebf4";
+const FRAME = { width: 1080, side: 40, top: 150, bottom: 88, gap: 20, pad: 32 };
+const CARD_W = FRAME.width - FRAME.side * 2;
+
+// 폰트를 못 받아도 기본 글꼴로 이미지를 만듭니다.
+function loadFonts(text) {
+  return Promise.allSettled([400, 600, 700].map((weight) => document.fonts.load(`${weight} 30px ${FONT}`, text)));
+}
 
 function fitText(ctx, text, width) {
   if (ctx.measureText(text).width <= width) return text;
@@ -474,100 +449,42 @@ function fitText(ctx, text, width) {
   return chars.join("") + "…";
 }
 
-// 창 테두리. raised면 튀어나오고 아니면 들어간 모양입니다.
-function bevel(ctx, x, y, w, h, raised, fill = SITE.colors.window) {
-  const D = 3;
-  const [topLeft, bottomRight, innerTop, innerBottom] = raised
-    ? ["#fff", "#0a0a0a", "#dfdfdf", "#808080"]
-    : ["#808080", "#fff", "#0a0a0a", "#dfdfdf"];
-  const rect = (color, ...box) => { ctx.fillStyle = color; ctx.fillRect(...box); };
-  rect(bottomRight, x, y, w, h);
-  rect(topLeft, x, y, w - D, h - D);
-  rect(innerBottom, x + D, y + D, w - D * 2, h - D * 2);
-  rect(innerTop, x + D, y + D, w - D * 3, h - D * 3);
-  rect(fill, x + D * 2, y + D * 2, w - D * 4, h - D * 4);
+// 글자를 쓰고 너비를 돌려줍니다. width를 넘으면 min 크기까지 줄이고, 그래도 넘치면 …로 자릅니다.
+function drawText(ctx, value, x, y, { size = 28, weight = 400, color = INK, align = "left", width = Infinity, min = size } = {}) {
+  const setFont = () => { ctx.font = `${weight} ${size}px ${FONT}`; };
+  setFont();
+  while (size > min && ctx.measureText(value).width > width) { size -= 1; setFont(); }
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  const text = fitText(ctx, value, width);
+  ctx.fillText(text, x, y);
+  return ctx.measureText(text).width;
 }
 
-// 바탕화면 위에 창 하나를 그립니다. 안쪽 내용은 y = FRAME.top부터 들어갑니다.
-const FRAME = { width: 1080, out: 24, side: 48, top: 108, bottom: 108 };
-function drawWindow(height, heading, status) {
-  const { width: W, out, side } = FRAME;
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = SITE.colors.desktop;
-  ctx.fillRect(0, 0, W, height);
-  bevel(ctx, out, out, W - out * 2, height - out * 2, true);
-
-  const barX = out + 9, barY = out + 9, barW = W - out * 2 - 18, barH = 63;
-  const gradient = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-  gradient.addColorStop(0, SITE.colors.title);
-  gradient.addColorStop(1, SITE.colors.titleEnd);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(barX, barY, barW, barH);
-  ctx.fillStyle = "#fff";
-  const room = barW - 200;
-  ctx.font = `700 36px ${FONT}`;
-  if (ctx.measureText(heading).width > room) ctx.font = `700 24px ${FONT}`;
-  ctx.fillText(fitText(ctx, heading, room), barX + 18, barY + 44);
-
-  const buttonY = barY + 9, buttonX = (i) => barX + barW - 9 - (3 - i) * 51;
-  for (let i = 0; i < 3; i++) bevel(ctx, buttonX(i), buttonY, 48, 45, true);
-  ctx.fillStyle = "#000";
-  ctx.fillRect(buttonX(0) + 12, buttonY + 29, 18, 5);
-  ctx.strokeStyle = "#000";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(buttonX(1) + 13.5, buttonY + 11.5, 20, 20);
-  ctx.fillRect(buttonX(1) + 12, buttonY + 10, 23, 6);
-  for (let i = 0; i < 7; i++) {
-    ctx.fillRect(buttonX(2) + 12 + i * 3, buttonY + 12 + i * 3, 6, 3);
-    ctx.fillRect(buttonX(2) + 30 - i * 3, buttonY + 12 + i * 3, 6, 3);
-  }
-
-  ctx.font = `400 24px ${FONT}`;
-  ctx.fillStyle = "#000";
-  ctx.fillText(fitText(ctx, SITE.footer, 600), side, height - 54);
-  ctx.font = `700 24px ${FONT}`;
-  ctx.fillText(status, Math.round(W - side - ctx.measureText(status).width), height - 54);
-  return { canvas, ctx };
+function roundPath(ctx, x, y, w, h, radius) {
+  const r = Math.min(radius, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
 }
-
-function dottedLine(ctx, x, y, w) {
-  ctx.fillStyle = "#b0b0b0";
-  for (let dx = 0; dx < w; dx += 6) ctx.fillRect(x + dx, y, 3, 2);
+function box(ctx, x, y, w, h, radius, color) {
+  roundPath(ctx, x, y, w, h, radius);
+  ctx.fillStyle = color;
+  ctx.fill();
 }
+const card = (ctx, y, h) => box(ctx, FRAME.side, y, CARD_W, h, 36, "#fff");
 
-function drawTicket(ctx, show, x, y, w, h) {
-  const checked = seen.has(show.id);
-  const d = dateParts(show.date);
-  if (checked) {
-    ctx.fillStyle = SITE.colors.title;
-    ctx.fillRect(x, y, w, h);
-  }
-  const boxX = x + 12, boxY = y + (h - 36) / 2;
-  bevel(ctx, boxX, boxY, 36, 36, false, "#fff");
-  ctx.fillStyle = "#000";
-  if (checked) eachDot(CHECK, (dx, dy) => ctx.fillRect(boxX + 7 + dx * 3, boxY + 8 + dy * 3, 3, 3));
-
-  // 갈무리 글꼴은 12의 배수 크기에서 도트가 또렷합니다.
-  ctx.fillStyle = checked ? "#fff" : "#000";
-  const baseline = y + h / 2 + 9;
-  ctx.font = `700 24px ${FONT}`;
-  ctx.fillText(d.main, x + 66, baseline);
-  ctx.font = `400 24px ${FONT}`;
-  ctx.fillText(d.sub, x + 150, baseline);
-
-  const venue = venueText(show);
-  const textX = x + 196;
-  const textWidth = w - 208;
-  const venueWidth = venue ? Math.ceil(ctx.measureText(venue).width) + 16 : 0;
-  ctx.font = `700 24px ${FONT}`;
-  const title = fitText(ctx, show.title, textWidth - venueWidth);
-  ctx.fillText(title, textX, baseline);
-  const venueX = Math.round(textX + ctx.measureText(title).width + 16);
-  ctx.font = `400 24px ${FONT}`;
-  ctx.fillText(venue, venueX, baseline);
+function drawIcon(ctx, name, x, y, size, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 24, size / 24);
+  ctx.fillStyle = color;
+  ctx.fill(new Path2D(ICONS[name]), "evenodd");
+  ctx.restore();
 }
 
 function loadPoster(show) {
@@ -580,109 +497,165 @@ function loadPoster(show) {
     image.src = `img/s/${show.poster}`;
   });
 }
-
-const CAL = { cellW: 138, cellH: 172, head: 60, line: 64, foot: 6 };
-function monthLayout(month) {
-  const grid = month.rows * CAL.cellH;
-  const items = month.days.flatMap((d) => d.items);
-  return { ...month, grid, items, height: CAL.head + grid + 12 + items.length * CAL.line + CAL.foot };
+async function loadPosters(items) {
+  return new Map(await Promise.all(items.map(async (show) => [show.id, await loadPoster(show)])));
 }
 
-function drawMonth(ctx, month, posters, x, y, w, h) {
-  bevel(ctx, x, y, w, h, false, "#fff");
-  const left = x + Math.round((w - CAL.cellW * 7) / 2);
-  const centerText = (text, column, baseline) => ctx.fillText(
-    text, Math.round(left + column * CAL.cellW + (CAL.cellW - ctx.measureText(text).width) / 2), baseline);
-  ctx.fillStyle = "#808080";
-  ctx.fillRect(x + 6, y + 6, w - 12, 48);
-  ctx.font = `400 24px ${FONT}`;
-  ctx.fillStyle = "#fff";
-  WEEKDAYS.forEach((weekday, i) => centerText(weekday, i, y + 39));
+// 포스터를 상자에 꽉 차게 그립니다. lit이 아니면 흑백으로 흐리게 그립니다.
+function drawPoster(ctx, poster, x, y, w, h, radius, lit = true) {
+  if (!poster) {
+    box(ctx, x, y, w, h, radius, lit ? "#e3ebfd" : "#eceef2");
+    const size = Math.min(w, h) * 0.55;
+    drawIcon(ctx, "note", x + (w - size) / 2, y + (h - size) / 2, size, lit ? MAIN : "#9aa3b2");
+    return;
+  }
+  const tile = document.createElement("canvas");
+  tile.width = Math.round(w);
+  tile.height = Math.round(h);
+  const tileCtx = tile.getContext("2d");
+  const scale = Math.max(tile.width / poster.width, tile.height / poster.height);
+  const sw = tile.width / scale, sh = tile.height / scale;
+  tileCtx.imageSmoothingQuality = "high";
+  tileCtx.drawImage(poster, (poster.width - sw) / 2, (poster.height - sh) / 2, sw, sh, 0, 0, tile.width, tile.height);
+  if (!lit) {
+    // 아이폰 사파리는 캔버스 흑백 필터가 없어서 직접 계산합니다.
+    const pixels = tileCtx.getImageData(0, 0, tile.width, tile.height);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const [r, g, b] = pixels.data.subarray(i, i + 3);
+      pixels.data.fill(0.21 * r + 0.72 * g + 0.07 * b, i, i + 3);
+    }
+    tileCtx.putImageData(pixels, 0, 0);
+  }
+  ctx.save();
+  roundPath(ctx, x, y, w, h, radius);
+  ctx.clip();
+  ctx.globalAlpha = lit ? 1 : 0.4;
+  ctx.drawImage(tile, x, y, w, h);
+  ctx.restore();
+}
 
-  for (const { day, items } of month.days) {
-    const index = month.offset + day - 1;
-    const column = index % 7;
-    const week = Math.floor(index / 7);
-    const top = y + CAL.head + week * CAL.cellH;
-    if (!items.length) {
-      ctx.fillStyle = "#000";
-      ctx.font = `400 24px ${FONT}`;
-      centerText(String(day), column, top + CAL.cellH / 2 + 10);
+function newImage(contentHeight, heading, status) {
+  const { width: W, side, top, bottom } = FRAME;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = top + contentHeight + bottom;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = BG;
+  ctx.fillRect(0, 0, W, canvas.height);
+  const statusWidth = drawText(ctx, status, W - side - 8, 100, { size: 30, weight: 600, color: MAIN, align: "right" });
+  drawText(ctx, heading, side + 8, 102, { size: 52, weight: 700, min: 34, width: W - side * 2 - 16 - statusWidth - 28 });
+  const footY = canvas.height - 36;
+  drawText(ctx, SITE.footer, side + 8, footY, { size: 26, color: SUB, width: 700 });
+  drawText(ctx, "Fan page", W - side - 8, footY, { size: 24, color: SUB, align: "right" });
+  return { canvas, ctx };
+}
+
+// 날짜, 요일, 공연명, 공연장을 한 줄로 씁니다.
+function drawShowLine(ctx, show, x, baseline, width, active = true) {
+  const d = dateParts(show.date);
+  drawText(ctx, d.main, x, baseline, { size: 27, color: SUB });
+  drawText(ctx, d.sub, x + 84, baseline, { size: 27, color: SUB });
+  const room = width - 132, venue = venueText(show);
+  let size = 31, titleWidth, venueWidth;
+  do {
+    size -= 1;
+    ctx.font = `600 ${size}px ${FONT}`;
+    titleWidth = ctx.measureText(show.title).width;
+    ctx.font = `400 ${Math.round(size * 0.86)}px ${FONT}`;
+    venueWidth = venue ? ctx.measureText(venue).width + 12 : 0;
+  } while (titleWidth + venueWidth > room && size > 22);
+  const used = drawText(ctx, show.title, x + 132, baseline,
+    { size, weight: active ? 600 : 400, color: active ? INK : SUB, width: room - venueWidth });
+  drawText(ctx, venue, x + 132 + used + 12, baseline, { size: Math.round(size * 0.86), color: SUB });
+}
+
+function drawTicket(ctx, show, poster, y, h) {
+  const checked = seen.has(show.id);
+  const x = FRAME.side + FRAME.pad, thumbW = 48, thumbH = 60, thumbY = y + (h - thumbH) / 2;
+  drawPoster(ctx, poster, x, thumbY, thumbW, thumbH, 9, checked);
+  const cx = x + thumbW, cy = thumbY + thumbH - 12;
+  const circle = (radius, color) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  circle(19, "#fff");
+  if (checked) {
+    circle(16, POINT);
+    drawIcon(ctx, "check", cx - 11, cy - 11, 22, "#fff");
+  } else {
+    circle(15, "#aab3c1");
+    circle(12.5, "#fff");
+  }
+  drawShowLine(ctx, show, x + 86, y + h / 2 + 10, CARD_W - FRAME.pad * 2 - 86, checked);
+}
+
+async function drawImage(items) {
+  const heading = imageHeading();
+  const ROW = 74, GROUP = 56;
+  const [posters] = await Promise.all([
+    loadPosters(items),
+    loadFonts(heading + SITE.footer + "Fan page0123456789.@개중일월화수목금토…" + items.map((s) => s.title + s.venue + s.group).join("")),
+  ]);
+  const sections = groups(items);
+  const height = 32 + sections.reduce((sum, [group, list]) => sum + (group ? GROUP : 0) + list.length * ROW, 0);
+  const { canvas, ctx } = newImage(height, heading, `${shows.length}개 중 ${seenShows().length}개`);
+  card(ctx, FRAME.top, height);
+  let y = FRAME.top + 16;
+  for (const [group, list] of sections) {
+    if (group) {
+      drawText(ctx, group, FRAME.side + FRAME.pad, y + 40, { size: 28, weight: 700, width: CARD_W - FRAME.pad * 2 });
+      y += GROUP;
+    }
+    for (const show of list) {
+      drawTicket(ctx, show, posters.get(show.id), y, ROW);
+      y += ROW;
+    }
+  }
+  return toBlob(canvas);
+}
+
+async function drawCalendarImage() {
+  const month = MONTHS[monthIndex];
+  const items = month.days.flatMap((d) => d.items);
+  const label = `${month.key.slice(0, 4)}년 ${month.label}`;
+  const [posters] = await Promise.all([
+    loadPosters(items),
+    loadFonts(SITE.title + SITE.footer + label + "Fan page0123456789.@공연개월일화수목금토…" + items.map((s) => s.title + s.venue).join("")),
+  ]);
+  const { side, top, gap, pad } = FRAME;
+  const CELL_H = 166, HEAD = 156, LINE_H = 66;
+  const cellW = (CARD_W - 48) / 7;
+  const gridH = HEAD + month.rows * CELL_H + 24, listH = items.length * LINE_H + 36;
+  const { canvas, ctx } = newImage(gridH + gap + listH, SITE.title, `공연 ${items.length}개`);
+  card(ctx, top, gridH);
+  drawText(ctx, label, FRAME.width / 2, top + 76, { size: 46, weight: 700, align: "center" });
+  const center = (column) => side + 24 + cellW * (column + 0.5);
+  WEEKDAYS.forEach((weekday, i) => drawText(ctx, weekday, center(i), top + 134, { size: 26, color: SUB, align: "center" }));
+  for (const { day, items: [show] } of month.days) {
+    const index = month.offset + day - 1, column = index % 7;
+    const y = top + HEAD + Math.floor(index / 7) * CELL_H;
+    if (!show) {
+      drawText(ctx, String(day), center(column), y + CELL_H / 2 + 10, { size: 30, color: SUB, align: "center" });
       continue;
     }
-    const boxX = left + column * CAL.cellW + 3, boxY = top + 3, boxW = CAL.cellW - 6, boxH = CAL.cellH - 6;
-    ctx.fillStyle = SITE.colors.window;
-    ctx.fillRect(boxX, boxY, boxW, boxH);
-    const poster = posters.get(items[0].id);
-    if (poster) {
-      const scale = Math.max(boxW / poster.width, boxH / poster.height);
-      const sw = boxW / scale, sh = boxH / scale;
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(poster, (poster.width - sw) / 2, (poster.height - sh) / 2, sw, sh, boxX, boxY, boxW, boxH);
-    } else {
-      ctx.fillStyle = SITE.colors.title;
-      eachDot(NOTE, (dx, dy) => ctx.fillRect(boxX + 30 + dx * 8, boxY + 47 + dy * 8, 8, 8));
-    }
-    ctx.font = `700 36px ${FONT}`;
-    ctx.fillStyle = SITE.colors.title;
-    ctx.fillRect(boxX, boxY, Math.ceil(ctx.measureText(String(day)).width) + 12, 40);
-    ctx.fillStyle = "#fff";
-    ctx.fillText(String(day), boxX + 6, boxY + 33);
+    const x = center(column) - cellW / 2 + 5;
+    drawPoster(ctx, posters.get(show.id), x, y + 5, cellW - 10, CELL_H - 10, 16);
+    ctx.font = `700 26px ${FONT}`;
+    const badge = ctx.measureText(String(day)).width + 20;
+    box(ctx, x + 8, y + 13, badge, 36, 10, "rgba(27,33,48,.82)");
+    drawText(ctx, String(day), x + 18, y + 40, { size: 26, weight: 700, color: "#fff" });
   }
-
-  let lineY = y + CAL.head + month.grid + 12;
-  for (const show of month.items) {
-    dottedLine(ctx, left, lineY, CAL.cellW * 7);
-    const venue = venueText(show);
-    const textX = left + 176, room = CAL.cellW * 7 - 184;
-    // 길면 도트가 깨지지 않는 한 단계 작은 크기로 씁니다.
-    let size = 48, venueWidth, titleWidth;
-    do {
-      size -= 12;
-      ctx.font = `400 ${size}px ${FONT}`;
-      venueWidth = Math.ceil(ctx.measureText(venue).width) + 16;
-      ctx.font = `700 ${size}px ${FONT}`;
-      titleWidth = ctx.measureText(show.title).width;
-    } while (titleWidth + venueWidth > room && size > 24);
-    const title = fitText(ctx, show.title, room - venueWidth);
-    const baseline = lineY + (size === 36 ? 46 : 42);
-    ctx.fillStyle = "#000";
-    ctx.fillText(title, textX, baseline);
-    const venueX = Math.round(textX + ctx.measureText(title).width + 16);
-    ctx.font = `400 ${size}px ${FONT}`;
-    ctx.fillText(venue, venueX, baseline);
-    ctx.fillStyle = SITE.colors.title;
-    ctx.font = `700 36px ${FONT}`;
-    ctx.fillText(dateParts(show.date).main, left + 8, lineY + 46);
-    ctx.font = `400 24px ${FONT}`;
-    ctx.fillText(dateParts(show.date).sub, left + 132, lineY + 44);
-    lineY += CAL.line;
-  }
+  const listY = top + gridH + gap;
+  card(ctx, listY, listH);
+  items.forEach((show, i) => drawShowLine(ctx, show, side + pad, listY + 18 + i * LINE_H + LINE_H / 2 + 10, CARD_W - pad * 2));
+  return toBlob(canvas);
 }
 
 function toBlob(canvas) {
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/png"));
-}
-
-async function drawCalendarImage() {
-  const month = monthLayout(MONTHS[monthIndex]);
-  const label = `${month.key.slice(0, 4)}년 ${month.label}`;
-  const allText = SITE.title + SITE.footer + label + "0123456789.@공연개월일화수목금토…" + month.items.map((s) => s.title + s.venue).join("");
-  const [loaded] = await Promise.all([
-    Promise.all(month.items.map(async (show) => [show.id, await loadPoster(show)])),
-    Promise.allSettled([
-      document.fonts.load(`400 24px ${FONT}`, allText),
-      document.fonts.load(`700 24px ${FONT}`, allText),
-    ]),
-  ]);
-  const { width: W, side, top, bottom } = FRAME;
-  const { canvas, ctx } = drawWindow(top + 84 + month.height + bottom, SITE.title, `공연 ${month.items.length}개`);
-  ctx.fillStyle = "#000";
-  ctx.font = `700 60px ${FONT}`;
-  ctx.fillText(label, Math.round((W - ctx.measureText(label).width) / 2), top + 60);
-  drawMonth(ctx, month, new Map(loaded), side - 6, top + 84, W - side * 2 + 12, month.height);
-  return toBlob(canvas);
 }
 
 function imageHeading() {
@@ -692,126 +665,72 @@ function imageHeading() {
 
 async function drawSummaryImage(summary, heading, status) {
   const { columns = [], bars = [], facts, progress } = summary;
-  const allText = heading + SITE.footer + status + summary.title + summary.big + summary.text +
-    "0123456789…" + [facts, columns, bars].flat(4).join("");
-  await Promise.allSettled([
-    document.fonts.load(`400 24px ${FONT}`, allText),
-    document.fonts.load(`700 24px ${FONT}`, allText),
-  ]);
-  const { width: W, side, top, bottom } = FRAME;
-  const heroH = progress ? 324 : 228;
-  const COLUMNS = 400;
-  const barsH = (rows) => 92 + rows.length * 48;
-  const FACT = 112;
-  const boxTop = top + 84, boxHeight = 12 + heroH + columns.length * COLUMNS + bars.reduce((sum, [, rows]) => sum + barsH(rows), 0) + facts.length * FACT;
-  const { canvas, ctx } = drawWindow(boxTop + boxHeight + bottom, heading, status);
-  const left = side + 30, inner = W - side * 2 - 60, labelW = 312;
-  const text = (value, x, y, weight, size, color = "#000") => {
-    ctx.font = `${weight} ${size}px ${FONT}`;
-    ctx.fillStyle = color;
-    ctx.fillText(value, x, y);
-  };
-  const centered = (value, center, y, weight, size, color) => {
-    ctx.font = `${weight} ${size}px ${FONT}`;
-    text(value, Math.round(center - ctx.measureText(value).width / 2), y, weight, size, color);
-  };
-  const { title: navy } = SITE.colors;
-  const rule = (y) => dottedLine(ctx, side, y, W - side * 2);
+  await loadFonts(heading + SITE.footer + status + summary.title + summary.big + summary.text +
+    "Fan page0123456789…" + [facts, columns, bars].flat(4).join(""));
+  const { side, top, gap, pad } = FRAME;
+  const left = side + pad + 4, inner = CARD_W - pad * 2 - 8, labelW = 290;
+  const FACT = 116, COLUMNS = 370;
+  const barsH = (rows) => 104 + rows.length * 50;
+  const heroH = progress ? 390 : 320;
+  const height = heroH + columns.length * (gap + COLUMNS) +
+    bars.reduce((sum, [, rows]) => sum + gap + barsH(rows), 0) + gap + facts.length * FACT + 24;
+  const { canvas, ctx } = newImage(height, heading, status);
+  const cardTitle = (title, y) => drawText(ctx, title, left, y + 56, { size: 30, weight: 700 });
 
-  centered(summary.title, W / 2, top + 60, 700, 60);
-  bevel(ctx, side - 6, boxTop, W - side * 2 + 12, boxHeight, false, "#fff");
-  let y = boxTop + 6;
-  centered(summary.big, W / 2, y + 128, 700, 120, navy);
-  centered(summary.text, W / 2, y + 192, 400, 36);
+  let y = top;
+  card(ctx, y, heroH);
+  drawText(ctx, summary.title, left, y + 64, { size: 30, weight: 600, color: SUB });
+  drawText(ctx, summary.big, left - 4, y + 210, { size: 150, weight: 700, color: MAIN });
+  drawText(ctx, summary.text, left, y + 272, { size: 34, width: inner });
   if (progress) {
-    bevel(ctx, left, y + 228, inner, 66, false, "#fff");
-    const step = (inner - 24 + 6) / shows.length;
-    ctx.fillStyle = navy;
-    for (let i = 0; i < progress; i++) {
-      const x = Math.round(left + 12 + i * step);
-      ctx.fillRect(x, y + 240, Math.round(left + 12 + (i + 1) * step) - 6 - x, 42);
-    }
+    const step = (inner + 6) / shows.length;
+    shows.forEach((_, i) => box(ctx, left + i * step, y + 312, step - 6, 28, 8, i < progress ? POINT : TRACK));
   }
-  y += heroH;
+  y += heroH + gap;
 
   for (const [title, rows] of columns) {
-    rule(y);
-    text(title, left, y + 50, 700, 24);
+    card(ctx, y, COLUMNS);
+    cardTitle(title, y);
     const max = Math.max(...rows.map(([, count]) => count));
-    const base = y + 332, step = inner / rows.length;
+    const base = y + 306, step = inner / rows.length;
     rows.forEach(([name, count], i) => {
-      const center = left + step * (i + 0.5), size = Math.round((count / max) * 210);
-      ctx.fillStyle = navy;
-      ctx.fillRect(Math.round(center - 30), base - size, 60, size);
-      centered(String(count), center, base - size - 12, 400, 24);
-      centered(name, center, base + 36, 400, 24);
+      const x = left + step * (i + 0.5), size = (count / max) * 180;
+      const color = count === max ? POINT : MAIN;
+      if (count) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x - 28, base - size, 56, size);
+        ctx.clip();
+        box(ctx, x - 28, base - size, 56, size + 12, 10, color);
+        ctx.restore();
+      }
+      drawText(ctx, String(count), x, base - size - 12, { size: 26, weight: 600, align: "center" });
+      drawText(ctx, name, x, base + 38, { size: 26, color: SUB, align: "center" });
     });
-    ctx.fillStyle = "#808080";
-    ctx.fillRect(left, base, inner, 3);
-    y += COLUMNS;
+    ctx.fillStyle = LINE;
+    ctx.fillRect(left, base, inner, 2);
+    y += COLUMNS + gap;
   }
   for (const [title, rows] of bars) {
-    rule(y);
-    text(title, left, y + 50, 700, 24);
+    card(ctx, y, barsH(rows));
+    cardTitle(title, y);
     const max = rows[0][1], indent = title === AREA_CHART ? 38 : 0;
     rows.forEach(([name, count], i) => {
-      const rowY = y + 74 + i * 48, size = Math.round((count / max) * (inner - labelW - 60));
-      ctx.font = `400 24px ${FONT}`;
-      text(fitText(ctx, name, labelW - 20 - indent), left + indent, rowY + 29, 400, 24);
-      if (indent) {
-        ctx.fillStyle = PIN_COLOR;
-        eachDot(PIN, (dx, dy) => ctx.fillRect(left + dx * 3, rowY + 6 + dy * 3, 3, 3));
-      }
-      ctx.fillStyle = navy;
-      ctx.fillRect(left + labelW, rowY + 4, size, 32);
-      text(String(count), left + labelW + size + 14, rowY + 29, 400, 24);
+      const rowY = y + 82 + i * 50, size = (count / max) * (inner - labelW - 60);
+      if (indent) drawIcon(ctx, "pin", left - 3, rowY + 7, 32, POINT);
+      drawText(ctx, name, left + indent, rowY + 33, { size: 27, width: labelW - 20 - indent });
+      box(ctx, left + labelW, rowY + 9, size, 28, 8, count === max ? POINT : MAIN);
+      drawText(ctx, String(count), left + labelW + size + 14, rowY + 33, { size: 26, weight: 600 });
     });
-    y += barsH(rows);
+    y += barsH(rows) + gap;
   }
-  for (const [label, value, note] of facts) {
-    rule(y);
-    text(label, left, y + 50, 400, 24);
-    let size = 36;
-    ctx.font = `700 36px ${FONT}`;
-    if (ctx.measureText(value).width > inner - labelW) { size = 24; ctx.font = `700 24px ${FONT}`; }
-    text(fitText(ctx, value, inner - labelW), left + labelW, y + 53, 700, size);
-    text(note, left + labelW, y + 90, 400, 24);
-    y += FACT;
-  }
-  return toBlob(canvas);
-}
-
-async function drawImage(items) {
-  const heading = imageHeading();
-  const allText = heading + SITE.footer + "0123456789.@개중일월화수목금토…" +
-    items.map((s) => s.title + s.venue + s.group).join("");
-  // 폰트를 못 받아도 기본 글꼴로 이미지를 만듭니다.
-  await Promise.allSettled([
-    document.fonts.load(`400 24px ${FONT}`, allText),
-    document.fonts.load(`700 24px ${FONT}`, allText),
-  ]);
-
-  const ROW = 54;
-  const { width: W, side, top, bottom } = FRAME;
-  const sections = groups(items);
-  const boxHeight = 12 + sections.reduce((sum, [group, list]) => sum + (group ? 44 : 0) + list.length * ROW, 0);
-  const { canvas, ctx } = drawWindow(top + boxHeight + bottom, heading, `${shows.length}개 중 ${seenShows().length}개`);
-  bevel(ctx, side - 6, top, W - side * 2 + 12, boxHeight, false, "#fff");
-
-  let y = top + 6;
-  for (const [group, list] of sections) {
-    if (group) {
-      ctx.fillStyle = "#000";
-      ctx.font = `700 24px ${FONT}`;
-      ctx.fillText(fitText(ctx, group, W - side * 2 - 24), side + 12, y + 31);
-      y += 44;
-    }
-    list.forEach((show, i) => {
-      drawTicket(ctx, show, side, y, W - side * 2, ROW);
-      if (i) dottedLine(ctx, side, y, W - side * 2);
-      y += ROW;
-    });
-  }
+  card(ctx, y, facts.length * FACT + 24);
+  facts.forEach(([label, value, note], i) => {
+    const rowY = y + 12 + i * FACT;
+    drawText(ctx, label, left, rowY + 50, { size: 27, color: SUB });
+    drawText(ctx, value, left + labelW, rowY + 51, { size: 33, weight: 600, min: 24, width: inner - labelW });
+    drawText(ctx, note, left + labelW, rowY + 91, { size: 27, color: SUB, width: inner - labelW });
+  });
   return toBlob(canvas);
 }
 
@@ -878,10 +797,10 @@ $("title").textContent = SITE.title;
 $("footer").textContent = SITE.footer;
 $("name").value = store.get(NAME) || "";
 const css = document.documentElement.style;
-css.setProperty("--desktop", SITE.colors.desktop);
-css.setProperty("--window", SITE.colors.window);
-css.setProperty("--title", SITE.colors.title);
-css.setProperty("--title-end", SITE.colors.titleEnd);
+css.setProperty("--bg", BG);
+css.setProperty("--main", MAIN);
+css.setProperty("--point", POINT);
+css.setProperty("--ink", INK);
 renderList();
 renderCalendar();
 renderSummary($("band"), bandSummary());
