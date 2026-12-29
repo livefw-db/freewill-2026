@@ -7,35 +7,42 @@
 <title>2026 Freewill 연말결산</title>
 <meta name="description" content="다녀온 프리윌 공연을 체크하고 이미지로 공유하는 비공식 팬사이트">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
-<div class="scene" id="scene" aria-hidden="true"></div>
-<header>
-  <h1 id="title"></h1>
-  <label class="name">이미지에 넣을 이름 (선택)
-    <input id="name" maxlength="16" autocomplete="off">
-  </label>
-</header>
-
-<main>
-  <div class="views" role="group" aria-label="보기 방식">
-    <button type="button" data-view="list">목록</button>
-    <button type="button" data-view="calendar">캘린더</button>
-  </div>
-  <div id="list"></div>
-  <div id="calendar" hidden></div>
-</main>
-<footer id="footer"></footer>
+<div class="window">
+  <header class="titlebar">
+    <h1 id="title"></h1>
+    <span class="controls" aria-hidden="true"><i class="min"></i><i class="max"></i><i class="x"></i></span>
+  </header>
+  <main>
+    <label class="name">이미지에 넣을 이름 (선택)
+      <input id="name" maxlength="16" autocomplete="off">
+    </label>
+    <div class="views" role="group" aria-label="보기 방식">
+      <button type="button" data-view="list">목록</button>
+      <button type="button" data-view="calendar">캘린더</button>
+    </div>
+    <div class="panel">
+      <div id="list"></div>
+      <div id="calendar" hidden></div>
+    </div>
+  </main>
+  <footer id="footer"></footer>
+</div>
 
 <div class="bar">
   <p aria-live="polite"><strong id="count"></strong></p>
-  <button id="reset" class="quiet" type="button">모두 해제</button>
+  <button id="reset" type="button">모두 해제</button>
   <button id="make" type="button">이미지 만들기</button>
 </div>
 
 <dialog id="dialog" aria-labelledby="dialog-title">
-  <h2 id="dialog-title">내 체크리스트 이미지</h2>
+  <div class="titlebar">
+    <h2 id="dialog-title">이미지 만들기</h2>
+    <button class="x" type="button" data-close aria-label="닫기"></button>
+  </div>
+  <div class="body">
   <fieldset id="scope">
     <legend>이미지에 담을 공연</legend>
     <label><input type="radio" name="scope" value="all" checked> 전체 목록</label>
@@ -45,24 +52,44 @@
   <p class="hint">저장 버튼이 안 되면 이미지를 길게 눌러 저장하세요.</p>
   <p id="message" role="status"></p>
   <div class="actions">
-    <button id="close" class="quiet" type="button">닫기</button>
+    <button id="close" type="button" data-close>닫기</button>
     <button id="share" type="button" hidden>공유하기</button>
     <a id="save" class="button" download="my-concerts.png">이미지 저장</a>
+  </div>
   </div>
 </dialog>
 
 <dialog id="detail" aria-labelledby="detail-title">
+  <div class="titlebar">
+    <span>공연 정보</span>
+    <button class="x" type="button" data-close aria-label="닫기"></button>
+  </div>
+  <div class="body">
   <img id="detail-poster" alt="">
   <h2 id="detail-title"></h2>
   <p id="detail-info"></p>
   <div class="actions">
-    <button id="detail-close" class="quiet" type="button">닫기</button>
+    <button id="detail-close" type="button" data-close>닫기</button>
     <a id="detail-link" class="button" target="_blank" rel="noopener">인스타 공지 보기</a>
+  </div>
   </div>
 </dialog>
 
-<script src="data.js?v=9"></script>
-<script src="scene.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <div class="titlebar">
+    <h2 id="confirm-title">모두 해제</h2>
+    <button class="x" type="button" data-close aria-label="닫기"></button>
+  </div>
+  <div class="body">
+  <p id="confirm-text">체크한 공연을 모두 해제할까요?</p>
+  <div class="actions">
+    <button id="confirm-yes" type="button">예</button>
+    <button type="button" data-close>아니요</button>
+  </div>
+  </div>
+</dialog>
+
+<script src="data.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

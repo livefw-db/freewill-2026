@@ -47,28 +47,43 @@ function el(tag, className, text) {
   return node;
 }
 
-// 체크하면 찍히는 네 갈래 별. 화면과 이미지가 같은 그림을 씁니다.
-const STAR = [
-  "....X....",
-  "....X....",
-  "...XXX...",
-  "..XXXXX..",
-  "XXXXXXXXX",
-  "..XXXXX..",
-  "...XXX...",
-  "....X....",
-  "....X....",
+// 도트 그림. 화면과 이미지가 같은 그림을 씁니다.
+const CHECK = [
+  "......X",
+  ".....XX",
+  "X...XXX",
+  "XX.XXX.",
+  "XXXXX..",
+  ".XXX...",
+  "..X....",
 ];
-function eachDot(draw) {
-  STAR.forEach((row, y) => [...row].forEach((dot, x) => { if (dot === "X") draw(x, y); }));
+// 포스터가 없는 공연에 넣는 음표
+const NOTE = [
+  "...XXXXXX",
+  "...XXXXXX",
+  "...X....X",
+  "...X....X",
+  "...X....X",
+  ".XXX..XXX",
+  "XXXX.XXXX",
+  "XXXX.XXXX",
+  ".XX...XX.",
+];
+function eachDot(art, draw) {
+  art.forEach((row, y) => [...row].forEach((dot, x) => { if (dot === "X") draw(x, y); }));
 }
 
-function starMark() {
+function dotIcon(art) {
   let path = "";
-  eachDot((x, y) => { path += `M${x} ${y}h1v1h-1z`; });
-  const mark = el("span", "mark");
-  mark.setAttribute("aria-hidden", "true");
-  mark.innerHTML = `<svg viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="currentColor" d="${path}"/></svg>`;
+  eachDot(art, (x, y) => { path += `M${x} ${y}h1v1h-1z`; });
+  const icon = el("span");
+  icon.setAttribute("aria-hidden", "true");
+  icon.innerHTML = `<svg viewBox="0 0 ${art.length} ${art.length}" shape-rendering="crispEdges"><path fill="currentColor" d="${path}"/></svg>`;
+  return icon;
+}
+function checkMark() {
+  const mark = dotIcon(CHECK);
+  mark.className = "mark";
   return mark;
 }
 
@@ -149,7 +164,7 @@ function renderCalendar() {
   card.style.setProperty("--shows", days.reduce((sum, d) => sum + d.items.length, 0));
   const grid = el("div", "days");
   const list = el("ul", "shows");
-  for (const weekday of WEEKDAYS) grid.append(el("span", "", weekday));
+  for (const weekday of WEEKDAYS) grid.append(el("span", "weekday", weekday));
   for (const { day, items } of days) {
     let cell = el("span", "", String(day));
     if (items.length) {
@@ -164,7 +179,7 @@ function renderCalendar() {
         poster.src = `img/s/${show.poster}`;
         cell.append(poster);
       } else {
-        cell.append(starMark());
+        cell.append(dotIcon(NOTE));
       }
       cell.append(el("b", "", String(day)));
       cell.addEventListener("click", () => openDetail(show));
@@ -221,7 +236,7 @@ function renderList() {
         input.checked ? seen.add(show.id) : seen.delete(show.id);
         saveChecks();
       });
-      ticket.append(input, starMark(), showDate(show), showInfo(show));
+      ticket.append(input, checkMark(), showDate(show), showInfo(show));
       tickets.append(ticket);
     }
     if (name) section.append(el("h2", "", name));
@@ -255,19 +270,6 @@ function saveChecks() {
   updateCount();
 }
 
-// 화면 너비에 맞춰 배경 그림을 다시 그립니다.
-let sceneSize = "";
-function renderScene() {
-  const DOT = 3;
-  const cols = Math.ceil(innerWidth / DOT / 2) * 2;
-  const rows = Math.ceil($("scene").clientHeight / DOT);
-  if (`${cols}x${rows}` === sceneSize) return;
-  sceneSize = `${cols}x${rows}`;
-  const canvas = drawScene(cols, rows, SITE.colors);
-  canvas.style.width = `${cols * DOT}px`;
-  $("scene").replaceChildren(canvas);
-}
-
 // ── 이미지 그리기 ──────────────────────────────
 const FONT = "Galmuri11, monospace";
 
@@ -278,49 +280,93 @@ function fitText(ctx, text, width) {
   return chars.join("") + "…";
 }
 
-// 모서리가 계단처럼 깎인 상자
-function dotBox(ctx, x, y, w, h, dot) {
-  ctx.beginPath();
-  ctx.rect(x + dot * 2, y, w - dot * 4, dot);
-  ctx.rect(x + dot, y + dot, w - dot * 2, dot);
-  ctx.rect(x, y + dot * 2, w, h - dot * 4);
-  ctx.rect(x + dot, y + h - dot * 2, w - dot * 2, dot);
-  ctx.rect(x + dot * 2, y + h - dot, w - dot * 4, dot);
-  ctx.fill();
+// 창 테두리. raised면 튀어나오고 아니면 들어간 모양입니다.
+function bevel(ctx, x, y, w, h, raised, fill = SITE.colors.window) {
+  const D = 3;
+  const [topLeft, bottomRight, innerTop, innerBottom] = raised
+    ? ["#fff", "#0a0a0a", "#dfdfdf", "#808080"]
+    : ["#808080", "#fff", "#0a0a0a", "#dfdfdf"];
+  const rect = (color, ...box) => { ctx.fillStyle = color; ctx.fillRect(...box); };
+  rect(bottomRight, x, y, w, h);
+  rect(topLeft, x, y, w - D, h - D);
+  rect(innerBottom, x + D, y + D, w - D * 2, h - D * 2);
+  rect(innerTop, x + D, y + D, w - D * 3, h - D * 3);
+  rect(fill, x + D * 2, y + D * 2, w - D * 4, h - D * 4);
+}
+
+// 바탕화면 위에 창 하나를 그립니다. 안쪽 내용은 y = FRAME.top부터 들어갑니다.
+const FRAME = { width: 1080, out: 24, side: 48, top: 108, bottom: 108 };
+function drawWindow(height, heading, status) {
+  const { width: W, out, side } = FRAME;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = SITE.colors.desktop;
+  ctx.fillRect(0, 0, W, height);
+  bevel(ctx, out, out, W - out * 2, height - out * 2, true);
+
+  const barX = out + 9, barY = out + 9, barW = W - out * 2 - 18, barH = 63;
+  const gradient = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+  gradient.addColorStop(0, SITE.colors.title);
+  gradient.addColorStop(1, SITE.colors.titleEnd);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(barX, barY, barW, barH);
+  ctx.fillStyle = "#fff";
+  const room = barW - 200;
+  ctx.font = `700 36px ${FONT}`;
+  if (ctx.measureText(heading).width > room) ctx.font = `700 24px ${FONT}`;
+  ctx.fillText(fitText(ctx, heading, room), barX + 18, barY + 44);
+
+  const buttonY = barY + 9, buttonX = (i) => barX + barW - 9 - (3 - i) * 51;
+  for (let i = 0; i < 3; i++) bevel(ctx, buttonX(i), buttonY, 48, 45, true);
+  ctx.fillStyle = "#000";
+  ctx.fillRect(buttonX(0) + 12, buttonY + 29, 18, 5);
+  ctx.strokeStyle = "#000";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(buttonX(1) + 13.5, buttonY + 11.5, 20, 20);
+  ctx.fillRect(buttonX(1) + 12, buttonY + 10, 23, 6);
+  for (let i = 0; i < 7; i++) {
+    ctx.fillRect(buttonX(2) + 12 + i * 3, buttonY + 12 + i * 3, 6, 3);
+    ctx.fillRect(buttonX(2) + 30 - i * 3, buttonY + 12 + i * 3, 6, 3);
+  }
+
+  ctx.font = `400 24px ${FONT}`;
+  ctx.fillStyle = "#000";
+  ctx.fillText(fitText(ctx, SITE.footer, 600), side, height - 54);
+  ctx.font = `700 24px ${FONT}`;
+  ctx.fillText(status, Math.round(W - side - ctx.measureText(status).width), height - 54);
+  return { canvas, ctx };
+}
+
+function dottedLine(ctx, x, y, w) {
+  ctx.fillStyle = "#b0b0b0";
+  for (let dx = 0; dx < w; dx += 6) ctx.fillRect(x + dx, y, 3, 2);
 }
 
 function drawTicket(ctx, show, x, y, w, h) {
   const checked = seen.has(show.id);
   const d = dateParts(show.date);
-  const color = checked ? SITE.colors.ink : "#fff";
-  ctx.fillStyle = checked ? SITE.colors.ink : "rgba(24,54,168,.82)";
-  dotBox(ctx, x, y, w, h, 4);
   if (checked) {
-    ctx.fillStyle = "#fff";
-    dotBox(ctx, x + 4, y + 4, w - 8, h - 8, 4);
+    ctx.fillStyle = SITE.colors.title;
+    ctx.fillRect(x, y, w, h);
   }
-
-  const boxX = x + 16, boxY = y + (h - 36) / 2;
-  ctx.strokeStyle = ctx.fillStyle = color;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(boxX + 2, boxY + 2, 32, 32);
-  if (checked) {
-    ctx.fillRect(boxX, boxY, 36, 36);
-    ctx.fillStyle = SITE.colors.check;
-    eachDot((dx, dy) => ctx.fillRect(boxX + 5 + dx * 3, boxY + 5 + dy * 3, 3, 3));
-    ctx.fillStyle = color;
-  }
+  const boxX = x + 12, boxY = y + (h - 36) / 2;
+  bevel(ctx, boxX, boxY, 36, 36, false, "#fff");
+  ctx.fillStyle = "#000";
+  if (checked) eachDot(CHECK, (dx, dy) => ctx.fillRect(boxX + 7 + dx * 3, boxY + 8 + dy * 3, 3, 3));
 
   // 갈무리 글꼴은 12의 배수 크기에서 도트가 또렷합니다.
+  ctx.fillStyle = checked ? "#fff" : "#000";
   const baseline = y + h / 2 + 9;
   ctx.font = `700 24px ${FONT}`;
-  ctx.fillText(d.main, x + 72, baseline);
+  ctx.fillText(d.main, x + 66, baseline);
   ctx.font = `400 24px ${FONT}`;
-  ctx.fillText(d.sub, x + 160, baseline);
+  ctx.fillText(d.sub, x + 150, baseline);
 
   const venue = venueText(show);
-  const textX = x + 208;
-  const textWidth = w - 224;
+  const textX = x + 196;
+  const textWidth = w - 208;
   const venueWidth = venue ? Math.ceil(ctx.measureText(venue).width) + 16 : 0;
   ctx.font = `700 24px ${FONT}`;
   const title = fitText(ctx, show.title, textWidth - venueWidth);
@@ -341,7 +387,7 @@ function loadPoster(show) {
   });
 }
 
-const CAL = { width: 1080, pad: 40, cellW: 138, tall: 172, short: 56, head: 72, line: 64, foot: 14 };
+const CAL = { cellW: 138, tall: 172, short: 56, head: 60, line: 64, foot: 6 };
 // 공연이 있는 주만 포스터가 들어가도록 높게 잡습니다.
 function monthLayout(month) {
   const weeks = Array(month.rows).fill(CAL.short);
@@ -354,14 +400,15 @@ function monthLayout(month) {
 }
 
 function drawMonth(ctx, month, posters, x, y, w, h) {
-  ctx.fillStyle = "rgba(24,54,168,.86)";
-  dotBox(ctx, x, y, w, h, 4);
+  bevel(ctx, x, y, w, h, false, "#fff");
   const left = x + Math.round((w - CAL.cellW * 7) / 2);
   const centerText = (text, column, baseline) => ctx.fillText(
     text, Math.round(left + column * CAL.cellW + (CAL.cellW - ctx.measureText(text).width) / 2), baseline);
+  ctx.fillStyle = "#808080";
+  ctx.fillRect(x + 6, y + 6, w - 12, 48);
   ctx.font = `400 24px ${FONT}`;
-  ctx.fillStyle = "rgba(255,255,255,.8)";
-  WEEKDAYS.forEach((weekday, i) => centerText(weekday, i, y + 46));
+  ctx.fillStyle = "#fff";
+  WEEKDAYS.forEach((weekday, i) => centerText(weekday, i, y + 39));
 
   for (const { day, items } of month.days) {
     const index = month.offset + day - 1;
@@ -369,13 +416,13 @@ function drawMonth(ctx, month, posters, x, y, w, h) {
     const week = Math.floor(index / 7);
     const top = y + CAL.head + month.weeks.slice(0, week).reduce((sum, value) => sum + value, 0);
     if (!items.length) {
-      ctx.fillStyle = "rgba(255,255,255,.8)";
+      ctx.fillStyle = "#000";
       ctx.font = `400 24px ${FONT}`;
       centerText(String(day), column, top + month.weeks[week] / 2 + 10);
       continue;
     }
     const boxX = left + column * CAL.cellW + 3, boxY = top + 3, boxW = CAL.cellW - 6, boxH = CAL.tall - 6;
-    ctx.fillStyle = SITE.colors.ink;
+    ctx.fillStyle = SITE.colors.window;
     ctx.fillRect(boxX, boxY, boxW, boxH);
     const poster = posters.get(items[0].id);
     if (poster) {
@@ -384,20 +431,19 @@ function drawMonth(ctx, month, posters, x, y, w, h) {
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(poster, (poster.width - sw) / 2, (poster.height - sh) / 2, sw, sh, boxX, boxY, boxW, boxH);
     } else {
-      ctx.fillStyle = SITE.colors.check;
-      eachDot((dx, dy) => ctx.fillRect(boxX + 30 + dx * 8, boxY + 47 + dy * 8, 8, 8));
+      ctx.fillStyle = SITE.colors.title;
+      eachDot(NOTE, (dx, dy) => ctx.fillRect(boxX + 30 + dx * 8, boxY + 47 + dy * 8, 8, 8));
     }
     ctx.font = `700 36px ${FONT}`;
-    ctx.fillStyle = SITE.colors.ink;
+    ctx.fillStyle = SITE.colors.title;
     ctx.fillRect(boxX, boxY, Math.ceil(ctx.measureText(String(day)).width) + 12, 40);
-    ctx.fillStyle = SITE.colors.check;
+    ctx.fillStyle = "#fff";
     ctx.fillText(String(day), boxX + 6, boxY + 33);
   }
 
   let lineY = y + CAL.head + month.grid + 12;
   for (const show of month.items) {
-    ctx.fillStyle = "rgba(255,255,255,.25)";
-    ctx.fillRect(left, lineY, CAL.cellW * 7, 2);
+    dottedLine(ctx, left, lineY, CAL.cellW * 7);
     const venue = venueText(show);
     const textX = left + 176, room = CAL.cellW * 7 - 184;
     // 길면 도트가 깨지지 않는 한 단계 작은 크기로 씁니다.
@@ -411,12 +457,12 @@ function drawMonth(ctx, month, posters, x, y, w, h) {
     } while (titleWidth + venueWidth > room && size > 24);
     const title = fitText(ctx, show.title, room - venueWidth);
     const baseline = lineY + (size === 36 ? 46 : 42);
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = "#000";
     ctx.fillText(title, textX, baseline);
     const venueX = Math.round(textX + ctx.measureText(title).width + 16);
     ctx.font = `400 ${size}px ${FONT}`;
     ctx.fillText(venue, venueX, baseline);
-    ctx.fillStyle = SITE.colors.check;
+    ctx.fillStyle = SITE.colors.title;
     ctx.font = `700 36px ${FONT}`;
     ctx.fillText(dateParts(show.date).main, left + 8, lineY + 46);
     ctx.font = `400 24px ${FONT}`;
@@ -433,7 +479,7 @@ function toBlob(canvas) {
 async function drawCalendarImage() {
   const month = monthLayout(MONTHS[monthIndex]);
   const label = `${month.key.slice(0, 4)}년 ${month.label}`;
-  const allText = SITE.title + SITE.footer + label + "0123456789.@월일화수목금토…" + month.items.map((s) => s.title + s.venue).join("");
+  const allText = SITE.title + SITE.footer + label + "0123456789.@공연개월일화수목금토…" + month.items.map((s) => s.title + s.venue).join("");
   const [loaded] = await Promise.all([
     Promise.all(month.items.map(async (show) => [show.id, await loadPoster(show)])),
     Promise.allSettled([
@@ -441,27 +487,12 @@ async function drawCalendarImage() {
       document.fonts.load(`700 24px ${FONT}`, allText),
     ]),
   ]);
-  const { width: W, pad: PAD } = CAL;
-  const top = 160;
-  const height = top + month.height + 68;
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  const DOT = 6, sceneRows = Math.ceil(height / DOT);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(drawScene(W / DOT, sceneRows, SITE.colors), 0, 0, W, sceneRows * DOT);
-
-  ctx.fillStyle = SITE.colors.ink;
-  ctx.font = `400 24px ${FONT}`;
-  ctx.fillText(fitText(ctx, SITE.title, W - PAD * 2), PAD, 54);
-  ctx.font = `700 72px ${FONT}`;
-  ctx.fillText(label, PAD, 134);
-  drawMonth(ctx, month, new Map(loaded), PAD, top, W - PAD * 2, month.height);
-
-  ctx.fillStyle = "#fff";
-  ctx.font = `400 24px ${FONT}`;
-  ctx.fillText(fitText(ctx, SITE.footer, W - PAD * 2), PAD, height - 26);
+  const { width: W, side, top, bottom } = FRAME;
+  const { canvas, ctx } = drawWindow(top + 84 + month.height + bottom, SITE.title, `공연 ${month.items.length}개`);
+  ctx.fillStyle = "#000";
+  ctx.font = `700 60px ${FONT}`;
+  ctx.fillText(label, Math.round((W - ctx.measureText(label).width) / 2), top + 60);
+  drawMonth(ctx, month, new Map(loaded), side - 6, top + 84, W - side * 2 + 12, month.height);
   return toBlob(canvas);
 }
 
@@ -476,51 +507,26 @@ async function drawImage(items) {
     document.fonts.load(`700 24px ${FONT}`, allText),
   ]);
 
-  const W = 1080, PAD = 40, GAP = 8, ROW = 56;
+  const ROW = 54;
+  const { width: W, side, top, bottom } = FRAME;
   const sections = groups(items);
-  const top = 130;
-  const bottom = SITE.footer ? 64 : 32;
-  const height = top + bottom + sections.reduce(
-    (sum, [group, list]) => sum + (group ? 44 : 0) + list.length * (ROW + GAP) + 12, 0);
+  const boxHeight = 12 + sections.reduce((sum, [group, list]) => sum + (group ? 44 : 0) + list.length * ROW, 0);
+  const { canvas, ctx } = drawWindow(top + boxHeight + bottom, heading, `${shows.length}개 중 ${seenShows().length}개`);
+  bevel(ctx, side - 6, top, W - side * 2 + 12, boxHeight, false, "#fff");
 
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  const DOT = 6;
-  const sceneRows = Math.ceil(height / DOT);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(drawScene(W / DOT, sceneRows, SITE.colors), 0, 0, W, sceneRows * DOT);
-
-  ctx.fillStyle = SITE.colors.ink;
-  const total = `${shows.length}개 중 ${seenShows().length}개`;
-  ctx.font = `700 24px ${FONT}`;
-  const totalWidth = ctx.measureText(total).width;
-  ctx.fillText(total, Math.round(W - PAD - totalWidth), 84);
-  const headingWidth = W - PAD * 2 - totalWidth - 24;
-  let size = 72;
-  do { size -= 12; ctx.font = `700 ${size}px ${FONT}`; }
-  while (ctx.measureText(heading).width > headingWidth && size > 24);
-  ctx.fillText(fitText(ctx, heading, headingWidth), PAD, 84);
-
-  let y = top;
+  let y = top + 6;
   for (const [group, list] of sections) {
     if (group) {
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = "#000";
       ctx.font = `700 24px ${FONT}`;
-      ctx.fillText(fitText(ctx, group, W - PAD * 2), PAD, y + 28);
+      ctx.fillText(fitText(ctx, group, W - side * 2 - 24), side + 12, y + 31);
       y += 44;
     }
-    list.forEach((show, i) => drawTicket(
-      ctx, show,
-      PAD, y + i * (ROW + GAP),
-      W - PAD * 2, ROW));
-    y += list.length * (ROW + GAP) + 12;
-  }
-  if (SITE.footer) {
-    ctx.fillStyle = "#fff";
-    ctx.font = `400 24px ${FONT}`;
-    ctx.fillText(fitText(ctx, SITE.footer, W - PAD * 2), PAD, height - 30);
+    list.forEach((show, i) => {
+      drawTicket(ctx, show, side, y, W - side * 2, ROW);
+      if (i) dottedLine(ctx, side, y, W - side * 2);
+      y += ROW;
+    });
   }
   return toBlob(canvas);
 }
@@ -554,8 +560,8 @@ $("make").addEventListener("click", async () => {
   $("dialog").showModal();
 });
 document.querySelectorAll("[name=scope]").forEach((r) => r.addEventListener("change", refreshImage));
-$("detail-close").addEventListener("click", () => $("detail").close());
-$("close").addEventListener("click", () => $("dialog").close());
+document.querySelectorAll("[data-close]").forEach((button) =>
+  button.addEventListener("click", () => button.closest("dialog").close()));
 $("share").addEventListener("click", async () => {
   try {
     await navigator.share({ files: [imageFile()] });
@@ -563,8 +569,9 @@ $("share").addEventListener("click", async () => {
     if (error.name !== "AbortError") $("message").textContent = "공유하지 못했어요. 이미지를 저장한 뒤 올려 주세요.";
   }
 });
-$("reset").addEventListener("click", () => {
-  if (!confirm("체크한 공연을 모두 해제할까요?")) return;
+$("reset").addEventListener("click", () => $("confirm").showModal());
+$("confirm-yes").addEventListener("click", () => {
+  $("confirm").close();
   seen.clear();
   document.querySelectorAll(".ticket input").forEach((input) => { input.checked = false; });
   saveChecks();
@@ -576,10 +583,10 @@ $("title").textContent = SITE.title;
 $("footer").textContent = SITE.footer;
 $("name").value = store.get(NAME) || "";
 const css = document.documentElement.style;
-css.setProperty("--bg", SITE.colors.background);
-css.setProperty("--ink", SITE.colors.ink);
-css.setProperty("--check", SITE.colors.check);
-css.setProperty("--sky", SITE.colors.sky);
+css.setProperty("--desktop", SITE.colors.desktop);
+css.setProperty("--window", SITE.colors.window);
+css.setProperty("--title", SITE.colors.title);
+css.setProperty("--title-end", SITE.colors.titleEnd);
 renderList();
 renderCalendar();
 showView();
@@ -589,5 +596,4 @@ document.querySelectorAll("[data-view]").forEach((button) => button.addEventList
   showView();
 }));
 document.fonts.ready.then(fitRows);
-renderScene();
-addEventListener("resize", () => { fitRows(); renderScene(); });
+addEventListener("resize", fitRows);
