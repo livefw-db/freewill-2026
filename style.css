@@ -9,7 +9,7 @@
 }
 
 :root {
-  --bg: #2c58dc; --ink: #1a3795; --sky: #ea8937; --black: #111;
+  --bg: #2c58dc; --ink: #101a4d; --sky: #ea8937; --check: #ffd84d;
   /* 계단처럼 깎인 도트 모서리 */
   --corner: polygon(
     0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0,
@@ -24,16 +24,12 @@ body {
   word-break: keep-all; overflow-wrap: anywhere;
 }
 header, main, footer { max-width: 480px; margin: 0 auto; padding: 0 16px; }
-.scene { position: relative; height: 240px; overflow: hidden; }
+.scene { position: relative; height: 165px; overflow: hidden; }
 .scene canvas { position: absolute; top: 0; left: 50%; transform: translateX(-50%); image-rendering: pixelated; }
-header { padding-top: 6px; }
+.intro { position: relative; max-width: 480px; margin: 0 auto; padding: 18px 16px; color: var(--ink); }
+.intro p { margin: 6px 0 0; }
 h1, h2 { font-weight: 700; line-height: 1.25; margin: 0; }
-h1 {
-  position: relative; max-width: 480px; margin: 0 auto; padding: 14px 16px;
-  font-size: 36px; line-height: 42px; text-shadow: 3px 3px 0 var(--bg);
-}
-h1 span { display: block; width: min-content; overflow-wrap: normal; }
-header p { margin: 0 0 10px; }
+h1 { font-size: 24px; }
 .name { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 /* 16px보다 작으면 아이폰이 입력할 때 화면을 확대합니다 */
 .name input {
@@ -50,7 +46,7 @@ section h2 { font-size: 12px; margin-bottom: 6px; }
 .ticket {
   position: relative; display: grid; grid-template-columns: 36px 60px minmax(0, 1fr);
   align-items: center; height: 40px; cursor: pointer;
-  background: rgb(17 26 80 / .28); clip-path: var(--corner);
+  background: rgb(16 26 77 / .28); clip-path: var(--corner);
 }
 .ticket input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .mark { width: 22px; height: 22px; margin-left: 8px; border: 2px solid currentColor; }
@@ -60,24 +56,24 @@ section h2 { font-size: 12px; margin-bottom: 6px; }
 .info > * { flex: none; }
 .info span { font-size: .86em; }
 .ticket:has(:checked) { background: #fff; color: var(--ink); }
-.ticket:has(:checked) .mark { background: var(--sky); }
+.ticket:has(:checked) .mark { background: var(--check); }
 .ticket:has(:checked) .mark svg { visibility: visible; }
 .ticket:has(:focus-visible), button:focus-visible, .button:focus-visible { outline: 2px dashed currentColor; outline-offset: -6px; }
-.name input:focus-visible { outline: 3px solid var(--sky); outline-offset: 0; }
+.name input:focus-visible { outline: 3px solid var(--check); outline-offset: 0; }
 
 .bar {
   position: fixed; inset: auto 0 0; display: flex; align-items: center; gap: 8px;
   padding: 8px max(16px, calc((100vw - 448px) / 2)) calc(8px + env(safe-area-inset-bottom));
-  background: var(--sky); color: var(--black);
+  background: var(--ink);
 }
 .bar::before {
   content: ""; position: absolute; inset: -8px 0 auto; height: 8px; pointer-events: none;
-  background: repeating-conic-gradient(var(--sky) 0 25%, transparent 0 50%) 0 0 / 8px 8px;
+  background: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 0 0 / 8px 8px;
 }
 .bar p { margin: 0 auto 0 0; white-space: nowrap; }
 button, .button {
   display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 0; cursor: pointer;
-  background: var(--bg); color: #fff; clip-path: var(--corner);
+  background: var(--check); color: var(--ink); clip-path: var(--corner);
   font: inherit; font-weight: 700; text-decoration: none; white-space: nowrap;
 }
 button:active, .button:active { transform: translateY(2px); }

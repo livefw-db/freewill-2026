@@ -128,7 +128,7 @@ function renderScene() {
   const cols = Math.ceil(innerWidth / DOT / 2) * 2;
   if (cols === sceneCols) return;
   sceneCols = cols;
-  const canvas = drawScene(cols, $("scene").clientHeight / DOT, SITE.colors);
+  const canvas = drawScene(cols, $("scene").clientHeight / DOT, 29, SITE.colors);
   canvas.style.width = `${cols * DOT}px`;
   canvas.setAttribute("aria-hidden", "true");
   $("scene").querySelector("canvas")?.remove();
@@ -160,12 +160,12 @@ function drawTicket(ctx, show, x, y, w, h) {
   const checked = seen.has(show.id);
   const d = dateParts(show.date);
   const color = checked ? SITE.colors.ink : "#fff";
-  ctx.fillStyle = checked ? "#fff" : "rgba(17,26,80,.28)";
+  ctx.fillStyle = checked ? "#fff" : "rgba(16,26,77,.28)";
   dotBox(ctx, x, y, w, h, 4);
 
   const boxX = x + 16, boxY = y + (h - 36) / 2;
   if (checked) {
-    ctx.fillStyle = SITE.colors.sky;
+    ctx.fillStyle = SITE.colors.check;
     ctx.fillRect(boxX, boxY, 36, 36);
   }
   ctx.strokeStyle = ctx.fillStyle = color;
@@ -205,7 +205,7 @@ async function drawImage(items) {
 
   const W = 1080, PAD = 40, GAP = 8, ROW = 56;
   const sections = groups(items);
-  const top = 356;
+  const top = 270;
   const bottom = SITE.footer ? 64 : 32;
   const height = top + bottom + sections.reduce(
     (sum, [group, list]) => sum + (group ? 44 : 0) + list.length * (ROW + GAP) + 12, 0);
@@ -217,32 +217,20 @@ async function drawImage(items) {
   ctx.fillStyle = SITE.colors.background;
   ctx.fillRect(0, 0, W, height);
 
-  const SCENE = 318, DOT = 6;
+  const SCENE = 264, DOT = 6;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(drawScene(W / DOT, SCENE / DOT, SITE.colors), 0, 0, W, SCENE);
+  ctx.drawImage(drawScene(W / DOT, SCENE / DOT, 21, SITE.colors), 0, 0, W, SCENE);
 
-  // 그림 위에서도 읽히도록 제목에 파란 도트 그림자를 붙입니다.
-  const shadowText = (text, x, y) => {
-    ctx.fillStyle = SITE.colors.background;
-    ctx.fillText(text, x + 6, y + 6);
-    ctx.fillStyle = "#fff";
-    ctx.fillText(text, x, y);
-  };
-  // 오른쪽 그림과 겹치지 않게 왼쪽 절반만 씁니다.
-  const words = SITE.title.split(" ");
-  const last = words.length > 1 ? words.pop() : "";
-  const titleLine = (text, y, maxSize) => {
-    let size = maxSize + 12;
-    do { size -= 12; ctx.font = `700 ${size}px ${FONT}`; }
-    while (ctx.measureText(text).width > 490 && size > 24);
-    shadowText(fitText(ctx, text, 490), PAD, y);
-  };
-  if (name) titleLine(`${name}의`, 56, 36);
-  titleLine(words.join(" "), name ? 122 : 98, 60);
-  if (last) titleLine(last, name ? 188 : 170, 60);
-  ctx.fillStyle = "#fff";
-  ctx.font = `400 24px ${FONT}`;
-  ctx.fillText(`${shows.length}개 중 ${seenShows().length}개`, PAD, 338);
+  ctx.fillStyle = SITE.colors.ink;
+  const total = `${shows.length}개 중 ${seenShows().length}개`;
+  ctx.font = `700 24px ${FONT}`;
+  const totalWidth = ctx.measureText(total).width;
+  ctx.fillText(total, Math.round(W - PAD - totalWidth), 84);
+  const headingWidth = W - PAD * 2 - totalWidth - 24;
+  let size = 72;
+  do { size -= 12; ctx.font = `700 ${size}px ${FONT}`; }
+  while (ctx.measureText(heading).width > headingWidth && size > 24);
+  ctx.fillText(fitText(ctx, heading, headingWidth), PAD, 84);
 
   let y = top;
   for (const [group, list] of sections) {
@@ -311,13 +299,14 @@ $("reset").addEventListener("click", () => {
 $("name").addEventListener("input", () => store.set(NAME, $("name").value));
 
 document.title = SITE.title;
-$("title").append(el("span", "", SITE.title));
+$("title").textContent = SITE.title;
 $("description").textContent = SITE.description;
 $("footer").textContent = SITE.footer;
 $("name").value = store.get(NAME) || "";
 const css = document.documentElement.style;
 css.setProperty("--bg", SITE.colors.background);
 css.setProperty("--ink", SITE.colors.ink);
+css.setProperty("--check", SITE.colors.check);
 css.setProperty("--sky", SITE.colors.sky);
 renderList();
 updateCount();
