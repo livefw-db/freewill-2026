@@ -254,14 +254,19 @@ function bandSummary() {
   const months = countBy(shows, (s) => monthName(s.date));
   const first = +shows[0].date.slice(5, 7), last = +shows.at(-1).date.slice(5, 7);
   const perMonth = new Map(months);
+  const weekdays = countBy(shows, (s) => dateParts(s.date).sub);
+  const perWeekday = new Map(weekdays);
   return {
     title: "밴드의 2026년", big: `${shows.length}번`,
     text: `공연장 ${venues.length}곳에서 공연했어요`,
-    months: Array.from({ length: last - first + 1 }, (_, i) => [`${first + i}월`, perMonth.get(`${first + i}월`) || 0]),
+    columns: [
+      ["월별 공연 수", Array.from({ length: last - first + 1 }, (_, i) => [`${first + i}월`, perMonth.get(`${first + i}월`) || 0])],
+      ["요일별 공연 수", WEEKDAYS.map((weekday) => [weekday, perWeekday.get(weekday) || 0])],
+    ],
     venues,
     facts: [
       topFact("공연이 많았던 달", months, "개 달"),
-      topFact("공연이 많았던 요일", countBy(shows, (s) => `${dateParts(s.date).sub}요일`), "개 요일"),
+      topFact("공연이 많았던 요일", weekdays.map(([name, count]) => [`${name}요일`, count]), "개 요일"),
       showFact("첫 공연", shows[0]),
       showFact("마지막 공연", shows.at(-1)),
     ],
@@ -304,8 +309,8 @@ function renderSummary(target, summary) {
     hero.append(progress);
   }
   box.append(hero);
-  if (summary.months) {
-    box.append(chartBlock("월별 공연 수", "columns", summary.months, (row, name, count) => {
+  for (const [title, rows] of summary.columns ?? []) {
+    box.append(chartBlock(title, "columns", rows, (row, name, count) => {
       row.append(count, el("i"), el("span", "", name));
     }));
   }
@@ -620,19 +625,19 @@ function imageHeading() {
 }
 
 async function drawSummaryImage(summary, heading, status) {
-  const { months, venues, facts, progress } = summary;
+  const { columns = [], venues, facts, progress } = summary;
   const allText = heading + SITE.footer + status + summary.title + summary.big + summary.text +
-    "월별공연장수0123456789…" + [...facts, ...(months ?? []), ...(venues ?? [])].flat().join("");
+    "공연장별 공연 수0123456789…" + [facts, columns, venues ?? []].flat(4).join("");
   await Promise.allSettled([
     document.fonts.load(`400 24px ${FONT}`, allText),
     document.fonts.load(`700 24px ${FONT}`, allText),
   ]);
   const { width: W, side, top, bottom } = FRAME;
   const heroH = progress ? 324 : 228;
-  const monthsH = months ? 400 : 0;
+  const COLUMNS = 400;
   const venuesH = venues ? 92 + venues.length * 48 : 0;
   const FACT = 112;
-  const boxTop = top + 84, boxHeight = 12 + heroH + monthsH + venuesH + facts.length * FACT;
+  const boxTop = top + 84, boxHeight = 12 + heroH + columns.length * COLUMNS + venuesH + facts.length * FACT;
   const { canvas, ctx } = drawWindow(boxTop + boxHeight + bottom, heading, status);
   const left = side + 30, inner = W - side * 2 - 60, labelW = 312;
   const text = (value, x, y, weight, size, color = "#000") => {
@@ -663,12 +668,12 @@ async function drawSummaryImage(summary, heading, status) {
   }
   y += heroH;
 
-  if (months) {
+  for (const [title, rows] of columns) {
     rule(y);
-    text("월별 공연 수", left, y + 50, 700, 24);
-    const max = Math.max(...months.map(([, count]) => count));
-    const base = y + 332, step = inner / months.length;
-    months.forEach(([name, count], i) => {
+    text(title, left, y + 50, 700, 24);
+    const max = Math.max(...rows.map(([, count]) => count));
+    const base = y + 332, step = inner / rows.length;
+    rows.forEach(([name, count], i) => {
       const center = left + step * (i + 0.5), size = Math.round((count / max) * 210);
       ctx.fillStyle = navy;
       ctx.fillRect(Math.round(center - 30), base - size, 60, size);
@@ -677,7 +682,7 @@ async function drawSummaryImage(summary, heading, status) {
     });
     ctx.fillStyle = "#808080";
     ctx.fillRect(left, base, inner, 3);
-    y += monthsH;
+    y += COLUMNS;
   }
   if (venues) {
     rule(y);
