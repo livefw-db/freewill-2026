@@ -27,9 +27,8 @@ header, main, footer { max-width: 480px; margin: 0 auto; padding: 0 16px; }
 .scene { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; overflow: hidden; z-index: -1; }
 .scene canvas { position: absolute; top: 0; left: 50%; transform: translateX(-50%); image-rendering: pixelated; }
 header { padding-top: 20px; color: var(--ink); }
-header p { margin: 6px 0 12px; }
 h1, h2 { font-weight: 700; line-height: 1.25; margin: 0; }
-h1 { font-size: 24px; }
+h1 { font-size: 24px; margin-bottom: 10px; }
 .name { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 /* 16px보다 작으면 아이폰이 입력할 때 화면을 확대합니다 */
 .name input {

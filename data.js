@@ -4,7 +4,6 @@
 
 const SITE = {
   title: "2026 Freewill 연말결산",
-  description: "다녀온 공연을 누르면 체크돼요.",
   footer: "밴드 프리윌 @live_freewill",  // 화면과 이미지 맨 아래 문구
   colors: {
     background: "#2c58dc",  // 파랑 (배경)

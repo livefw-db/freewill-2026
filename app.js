@@ -301,7 +301,6 @@ $("name").addEventListener("input", () => store.set(NAME, $("name").value));
 
 document.title = SITE.title;
 $("title").textContent = SITE.title;
-$("description").textContent = SITE.description;
 $("footer").textContent = SITE.footer;
 $("name").value = store.get(NAME) || "";
 const css = document.documentElement.style;
