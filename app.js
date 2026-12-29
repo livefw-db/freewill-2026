@@ -299,7 +299,7 @@ function bestPicker() {
   const update = () => {
     for (const button of list.children) button.setAttribute("aria-pressed", String(button.dataset.id === String(best?.id)));
     chosen.replaceChildren();
-    if (!best) return void (chosen.textContent = "가장 좋았던 공연을 하나 골라주세요");
+    if (!best) return;
     const d = dateParts(best.date);
     chosen.append(el("b", "", best.title), ` ${d.main} ${d.sub} ${venueText(best)}`);
   };
@@ -318,7 +318,7 @@ function bestPicker() {
     list.append(button);
   }
   const heading = el("h3", "", BEST_TITLE);
-  heading.append(el("small", "", "스토리 이미지에 크게 들어가요"));
+  heading.append(el("small", "", "가장 좋았던 공연을 골라주세요"));
   block.append(heading, list, chosen);
   update();
   return block;
@@ -913,6 +913,8 @@ document.title = SITE.title;
 $("title").textContent = SITE.title;
 $("footer").textContent = SITE.footer;
 $("footer").href = `https://www.instagram.com/${SITE.instagram}/`;
+$("contact").textContent = `@${SITE.contact}`;
+$("contact").href = `https://www.instagram.com/${SITE.contact}/`;
 $("name").value = store.get(NAME) || "";
 const css = document.documentElement.style;
 css.setProperty("--bg", BG);
